@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { MOCK_ARENA_EVENT } from '../data/mockVenueEvents';
-import { enrichListingsWithDealScores } from '../lib/dealScore';
-import {
-    getNextFocusedSeatId,
-    isSeatNavigationKey,
-    sortSeatsInReadingOrder,
-} from '../lib/rovingFocus';
 import {
     DEFAULT_FILTER_STATE,
     type EnrichedSeatListing,
     type FilterState,
     type PriceBreakdown,
 } from '../types/venue';
+import { enrichListingsWithDealScores } from './dealScore';
+import {
+    getNextFocusedSeatId,
+    isSeatNavigationKey,
+    sortSeatsInReadingOrder,
+} from './rovingFocus';
 
 const DEFAULT_SEAT_FIXTURE = {
     seatNumber: 1,

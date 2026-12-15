@@ -5,9 +5,9 @@ import { afterEach, vi } from 'vitest';
 // @testing-library/react checks globalThis.jest to flush its 0ms drain timer
 // when Vitest fake timers are active.
 (globalThis as Record<string, unknown>).jest = {
-    advanceTimersByTime: vi.advanceTimersByTime.bind(vi),
+	advanceTimersByTime: vi.advanceTimersByTime.bind(vi),
 };
 
 afterEach(() => {
-    cleanup();
+	cleanup();
 });
