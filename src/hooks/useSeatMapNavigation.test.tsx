@@ -1,12 +1,57 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { useSeatMapNavigation } from '../hooks/useSeatMapNavigation';
 import { createPriceBreakdown } from '../lib/dealScore';
 import {
     DEFAULT_FILTER_STATE,
     type EnrichedSeatListing,
     type FilterState,
 } from '../types/venue';
+import { useSeatMapNavigation } from './useSeatMapNavigation';
+
+const SEAT_DEFAULTS = {
+    seatNumber: 1,
+    sightlineFactor: 0.9,
+    basePriceDollars: 200,
+    dealScore: 8.0,
+    relativePriceRatio: 0.9,
+} as const;
+
+const GRID_COORDS = {
+    col1X: 100,
+    col2X: 150,
+    col3X: 200,
+    row1Y: 100,
+    row2Y: 140,
+    driftedRowY: 130,
+    relaxedSameRowMaxDeltaY: 35,
+} as const;
+
+const SEAT_NUMBERS = {
+    first: 1,
+    second: 2,
+    third: 3,
+} as const;
+
+const FILTER_BUDGETS = {
+    impossibleMaxDollars: 1,
+    budgetMaxDollars: 120,
+    expensiveBaseDollars: 500,
+    budgetSeat1BaseDollars: 75,
+    budgetSeat2BaseDollars: 80,
+} as const;
+
+const RECOVERY_COORDS = {
+    expensiveX: 100,
+    expensiveY: 100,
+    budget1X: 120,
+    budget2X: 170,
+    budgetY: 140,
+} as const;
+
+const TAB_INDEX = {
+    active: 0,
+    inactive: -1,
+} as const;
 
 function makeSeat(
     overrides: Partial<EnrichedSeatListing> & {
@@ -21,17 +66,19 @@ function makeSeat(
         sectionId: rest.sectionId ?? 'SEC-FLR-A',
         sectionName: rest.sectionName ?? 'Floor A (Center)',
         row: rest.row ?? 'A',
-        seatNumber: rest.seatNumber ?? 1,
+        seatNumber: rest.seatNumber ?? SEAT_DEFAULTS.seatNumber,
         isAvailable: rest.isAvailable ?? true,
         isAccessible: rest.isAccessible ?? false,
         isAisle: rest.isAisle ?? false,
-        sightlineFactor: rest.sightlineFactor ?? 0.9,
-        pricing: rest.pricing ?? createPriceBreakdown(200),
+        sightlineFactor: rest.sightlineFactor ?? SEAT_DEFAULTS.sightlineFactor,
+        pricing:
+            rest.pricing ?? createPriceBreakdown(SEAT_DEFAULTS.basePriceDollars),
         coordinates: { x, y },
-        dealScore: rest.dealScore ?? 8.0,
+        dealScore: rest.dealScore ?? SEAT_DEFAULTS.dealScore,
         dealTier: rest.dealTier ?? 'good',
         dealSummary: rest.dealSummary ?? 'Deal Score 8.0/10 — solid value.',
-        relativePriceRatio: rest.relativePriceRatio ?? 0.9,
+        relativePriceRatio:
+            rest.relativePriceRatio ?? SEAT_DEFAULTS.relativePriceRatio,
     };
 }
 
@@ -44,14 +91,42 @@ function makeFakeEvent(key: string) {
 
 describe('useSeatMapNavigation', () => {
     const gridSeats: EnrichedSeatListing[] = [
-        // Row y=100
-        makeSeat({ id: 's-1-1', x: 100, y: 100, seatNumber: 1 }),
-        makeSeat({ id: 's-1-2', x: 150, y: 100, seatNumber: 2 }),
-        makeSeat({ id: 's-1-3', x: 200, y: 100, seatNumber: 3 }),
-        // Row y=140
-        makeSeat({ id: 's-2-1', x: 100, y: 140, seatNumber: 1 }),
-        makeSeat({ id: 's-2-2', x: 150, y: 140, seatNumber: 2 }),
-        makeSeat({ id: 's-2-3', x: 200, y: 140, seatNumber: 3 }),
+        makeSeat({
+            id: 's-1-1',
+            x: GRID_COORDS.col1X,
+            y: GRID_COORDS.row1Y,
+            seatNumber: SEAT_NUMBERS.first,
+        }),
+        makeSeat({
+            id: 's-1-2',
+            x: GRID_COORDS.col2X,
+            y: GRID_COORDS.row1Y,
+            seatNumber: SEAT_NUMBERS.second,
+        }),
+        makeSeat({
+            id: 's-1-3',
+            x: GRID_COORDS.col3X,
+            y: GRID_COORDS.row1Y,
+            seatNumber: SEAT_NUMBERS.third,
+        }),
+        makeSeat({
+            id: 's-2-1',
+            x: GRID_COORDS.col1X,
+            y: GRID_COORDS.row2Y,
+            seatNumber: SEAT_NUMBERS.first,
+        }),
+        makeSeat({
+            id: 's-2-2',
+            x: GRID_COORDS.col2X,
+            y: GRID_COORDS.row2Y,
+            seatNumber: SEAT_NUMBERS.second,
+        }),
+        makeSeat({
+            id: 's-2-3',
+            x: GRID_COORDS.col3X,
+            y: GRID_COORDS.row2Y,
+            seatNumber: SEAT_NUMBERS.third,
+        }),
     ];
 
     it('initializes activeSeatId to first reachable seat in reading order and assigns roving tabindex', () => {
@@ -64,12 +139,12 @@ describe('useSeatMapNavigation', () => {
         );
 
         expect(result.current.activeSeatId).toBe('s-1-1');
-        expect(result.current.getSeatTabIndex('s-1-1')).toBe(0);
-        expect(result.current.getSeatTabIndex('s-1-2')).toBe(-1);
-        expect(result.current.getSeatTabIndex('s-2-2')).toBe(-1);
+        expect(result.current.getSeatTabIndex('s-1-1')).toBe(TAB_INDEX.active);
+        expect(result.current.getSeatTabIndex('s-1-2')).toBe(TAB_INDEX.inactive);
+        expect(result.current.getSeatTabIndex('s-2-2')).toBe(TAB_INDEX.inactive);
     });
 
-    it('respects a valid selectedSeatId as the initial active seat', () => {
+    it('respects a valid selectedSeatId and falls back to first reachable seat when selectedSeatId is unreachable', () => {
         const { result } = renderHook(() =>
             useSeatMapNavigation({
                 seats: gridSeats,
@@ -79,14 +154,30 @@ describe('useSeatMapNavigation', () => {
         );
 
         expect(result.current.activeSeatId).toBe('s-2-2');
-        expect(result.current.getSeatTabIndex('s-2-2')).toBe(0);
-        expect(result.current.getSeatTabIndex('s-1-1')).toBe(-1);
+        expect(result.current.getSeatTabIndex('s-2-2')).toBe(TAB_INDEX.active);
+        expect(result.current.getSeatTabIndex('s-1-1')).toBe(TAB_INDEX.inactive);
+
+        const soldSeat = makeSeat({
+            id: 's-sold',
+            x: GRID_COORDS.col2X,
+            y: GRID_COORDS.row1Y,
+            isAvailable: false,
+        });
+        const { result: fallbackResult } = renderHook(() =>
+            useSeatMapNavigation({
+                seats: [gridSeats[0], soldSeat],
+                filters: DEFAULT_FILTER_STATE,
+                selectedSeatId: 's-sold',
+            })
+        );
+
+        expect(fallbackResult.current.activeSeatId).toBe('s-1-1');
     });
 
-    it('sets activeSeatId to null when no seats are reachable', () => {
+    it('sets activeSeatId to null when no seats are reachable and safely ignores map Home/End', () => {
         const impossibleFilters: FilterState = {
             ...DEFAULT_FILTER_STATE,
-            maxAllInDollars: 1,
+            maxAllInDollars: FILTER_BUDGETS.impossibleMaxDollars,
         };
 
         const { result } = renderHook(() =>
@@ -97,10 +188,17 @@ describe('useSeatMapNavigation', () => {
         );
 
         expect(result.current.activeSeatId).toBeNull();
-        expect(result.current.getSeatTabIndex('s-1-1')).toBe(-1);
+        expect(result.current.getSeatTabIndex('s-1-1')).toBe(TAB_INDEX.inactive);
+
+        const homeEvent = makeFakeEvent('Home');
+        act(() => {
+            result.current.handleMapKeyDown(homeEvent);
+        });
+        expect(homeEvent.preventDefault).toHaveBeenCalledTimes(1);
+        expect(result.current.activeSeatId).toBeNull();
     });
 
-    it('moves roving focus with arrow keys, Home, and End and calls preventDefault', () => {
+    it('moves roving focus with arrow keys, row wrapping, Home, and End and calls preventDefault', () => {
         const onFocusSeatChange = vi.fn();
         const { result } = renderHook(() =>
             useSeatMapNavigation({
@@ -116,8 +214,8 @@ describe('useSeatMapNavigation', () => {
         });
         expect(rightEvent.preventDefault).toHaveBeenCalledTimes(1);
         expect(result.current.activeSeatId).toBe('s-1-2');
-        expect(result.current.getSeatTabIndex('s-1-2')).toBe(0);
-        expect(result.current.getSeatTabIndex('s-1-1')).toBe(-1);
+        expect(result.current.getSeatTabIndex('s-1-2')).toBe(TAB_INDEX.active);
+        expect(result.current.getSeatTabIndex('s-1-1')).toBe(TAB_INDEX.inactive);
         expect(onFocusSeatChange).toHaveBeenLastCalledWith(
             expect.objectContaining({ id: 's-1-2' })
         );
@@ -141,6 +239,20 @@ describe('useSeatMapNavigation', () => {
         });
         expect(result.current.activeSeatId).toBe('s-1-1');
 
+        // Wrap ArrowLeft from first seat to last seat
+        const wrapLeftEvent = makeFakeEvent('ArrowLeft');
+        act(() => {
+            result.current.handleSeatKeyDown(gridSeats[0], wrapLeftEvent);
+        });
+        expect(result.current.activeSeatId).toBe('s-2-3');
+
+        // Wrap ArrowRight from last seat back to first seat
+        const wrapRightEvent = makeFakeEvent('ArrowRight');
+        act(() => {
+            result.current.handleSeatKeyDown(gridSeats[5], wrapRightEvent);
+        });
+        expect(result.current.activeSeatId).toBe('s-1-1');
+
         const endEvent = makeFakeEvent('End');
         act(() => {
             result.current.handleSeatKeyDown(gridSeats[0], endEvent);
@@ -154,6 +266,36 @@ describe('useSeatMapNavigation', () => {
         });
         expect(homeEvent.preventDefault).toHaveBeenCalledTimes(1);
         expect(result.current.activeSeatId).toBe('s-1-1');
+    });
+
+    it('forwards sameRowMaxDeltaY to horizontal row matching', () => {
+        const angledSeats = [
+            makeSeat({ id: 'left', x: GRID_COORDS.col1X, y: GRID_COORDS.row1Y }),
+            makeSeat({ id: 'center', x: GRID_COORDS.col2X, y: GRID_COORDS.row1Y }),
+            makeSeat({
+                id: 'next-row-left',
+                x: GRID_COORDS.col1X,
+                y: GRID_COORDS.driftedRowY,
+            }),
+            makeSeat({
+                id: 'right-drifted',
+                x: GRID_COORDS.col3X,
+                y: GRID_COORDS.driftedRowY,
+            }),
+        ];
+
+        const { result } = renderHook(() =>
+            useSeatMapNavigation({
+                seats: angledSeats,
+                filters: DEFAULT_FILTER_STATE,
+                sameRowMaxDeltaY: GRID_COORDS.relaxedSameRowMaxDeltaY,
+            })
+        );
+
+        act(() => {
+            result.current.handleSeatKeyDown(angledSeats[1], makeFakeEvent('ArrowRight'));
+        });
+        expect(result.current.activeSeatId).toBe('right-drifted');
     });
 
     it('supports Home and End on handleMapKeyDown and ignores unrelated keys', () => {
@@ -217,8 +359,8 @@ describe('useSeatMapNavigation', () => {
     it('does not select unavailable seats on Enter/Space when selectableOnly is true', () => {
         const soldSeat = makeSeat({
             id: 's-sold',
-            x: 150,
-            y: 100,
+            x: GRID_COORDS.col2X,
+            y: GRID_COORDS.row1Y,
             isAvailable: false,
         });
         const seatsWithSold = [gridSeats[0], soldSeat, gridSeats[2]];
@@ -245,8 +387,8 @@ describe('useSeatMapNavigation', () => {
     it('allows navigating to and activating unavailable seats when selectableOnly is false', () => {
         const soldSeat = makeSeat({
             id: 's-sold',
-            x: 150,
-            y: 100,
+            x: GRID_COORDS.col2X,
+            y: GRID_COORDS.row1Y,
             isAvailable: false,
         });
         const seatsWithSold = [gridSeats[0], soldSeat, gridSeats[2]];
@@ -275,7 +417,7 @@ describe('useSeatMapNavigation', () => {
         expect(onSelectSeat).toHaveBeenCalledWith(soldSeat);
     });
 
-    it('focusSeat focuses registered DOM element with preventScroll and defers if element mounts later', () => {
+    it('focusSeat focuses registered DOM element with preventScroll, defers if unmounted, and cancels stale pending focus', () => {
         const { result } = renderHook(() =>
             useSeatMapNavigation({
                 seats: gridSeats,
@@ -283,34 +425,40 @@ describe('useSeatMapNavigation', () => {
             })
         );
 
-        const focusSpy = vi.fn();
-        const fakeElement = { focus: focusSpy } as unknown as Element;
+        const deferredFocusSpy = vi.fn();
+        const deferredElement = { focus: deferredFocusSpy } as unknown as Element;
 
         act(() => {
             result.current.focusSeat('s-2-3');
         });
         expect(result.current.activeSeatId).toBe('s-2-3');
-        expect(focusSpy).not.toHaveBeenCalled();
+        expect(deferredFocusSpy).not.toHaveBeenCalled();
 
         act(() => {
-            result.current.registerSeatElement('s-2-3')(fakeElement);
+            result.current.registerSeatElement('s-2-3')(deferredElement);
         });
+        expect(deferredFocusSpy).toHaveBeenCalledTimes(1);
+        expect(deferredFocusSpy).toHaveBeenCalledWith({ preventScroll: true });
 
-        expect(focusSpy).toHaveBeenCalledTimes(1);
-        expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
-
+        // Unmount s-2-3, request focus on unmounted s-2-1, then immediately move focus to mounted s-1-2:
+        // registering s-2-1 later must NOT steal focus.
+        const staleFocusSpy = vi.fn();
+        const activeFocusSpy = vi.fn();
         act(() => {
             result.current.registerSeatElement('s-2-3')(null);
-        });
-        const secondFocusSpy = vi.fn();
-        act(() => {
             result.current.registerSeatElement('s-1-2')({
-                focus: secondFocusSpy,
+                focus: activeFocusSpy,
             } as unknown as Element);
+            result.current.focusSeat('s-2-1');
             result.current.focusSeat('s-1-2');
+            result.current.registerSeatElement('s-2-1')({
+                focus: staleFocusSpy,
+            } as unknown as Element);
         });
-        expect(secondFocusSpy).toHaveBeenCalledTimes(1);
-        expect(secondFocusSpy).toHaveBeenCalledWith({ preventScroll: true });
+
+        expect(activeFocusSpy).toHaveBeenCalledTimes(1);
+        expect(activeFocusSpy).toHaveBeenCalledWith({ preventScroll: true });
+        expect(staleFocusSpy).not.toHaveBeenCalled();
     });
 
     it('ignores focusSeat calls for unknown seat IDs', () => {
@@ -331,25 +479,25 @@ describe('useSeatMapNavigation', () => {
         expect(onFocusSeatChange).not.toHaveBeenCalled();
     });
 
-    it('recovers activeSeatId when active filters exclude the currently focused seat', () => {
+    it('recovers activeSeatId when filters exclude the focused seat, clear all seats, and restore seats', () => {
         const seats = [
             makeSeat({
                 id: 'expensive-seat',
-                x: 100,
-                y: 100,
-                pricing: createPriceBreakdown(500),
+                x: RECOVERY_COORDS.expensiveX,
+                y: RECOVERY_COORDS.expensiveY,
+                pricing: createPriceBreakdown(FILTER_BUDGETS.expensiveBaseDollars),
             }),
             makeSeat({
                 id: 'budget-seat-1',
-                x: 120,
-                y: 140,
-                pricing: createPriceBreakdown(75),
+                x: RECOVERY_COORDS.budget1X,
+                y: RECOVERY_COORDS.budgetY,
+                pricing: createPriceBreakdown(FILTER_BUDGETS.budgetSeat1BaseDollars),
             }),
             makeSeat({
                 id: 'budget-seat-2',
-                x: 170,
-                y: 140,
-                pricing: createPriceBreakdown(80),
+                x: RECOVERY_COORDS.budget2X,
+                y: RECOVERY_COORDS.budgetY,
+                pricing: createPriceBreakdown(FILTER_BUDGETS.budgetSeat2BaseDollars),
             }),
         ];
 
@@ -369,13 +517,35 @@ describe('useSeatMapNavigation', () => {
         });
         expect(result.current.activeSeatId).toBe('expensive-seat');
 
+        // Filter out only the focused seat -> recovers to closest budget seat
         rerender({
-            filters: { ...DEFAULT_FILTER_STATE, maxAllInDollars: 120 },
+            filters: {
+                ...DEFAULT_FILTER_STATE,
+                maxAllInDollars: FILTER_BUDGETS.budgetMaxDollars,
+            },
         });
-
         expect(result.current.activeSeatId).toBe('budget-seat-1');
         expect(onFocusSeatChange).toHaveBeenLastCalledWith(
             expect.objectContaining({ id: 'budget-seat-1' })
+        );
+
+        // Filter out ALL seats -> clears activeSeatId to null and notifies listener
+        rerender({
+            filters: {
+                ...DEFAULT_FILTER_STATE,
+                maxAllInDollars: FILTER_BUDGETS.impossibleMaxDollars,
+            },
+        });
+        expect(result.current.activeSeatId).toBeNull();
+        expect(onFocusSeatChange).toHaveBeenLastCalledWith(null);
+
+        // Relax filters again -> restores activeSeatId to first reachable seat
+        rerender({
+            filters: DEFAULT_FILTER_STATE,
+        });
+        expect(result.current.activeSeatId).toBe('expensive-seat');
+        expect(onFocusSeatChange).toHaveBeenLastCalledWith(
+            expect.objectContaining({ id: 'expensive-seat' })
         );
     });
 });

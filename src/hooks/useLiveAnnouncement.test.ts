@@ -1,8 +1,40 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLiveAnnouncement } from '../hooks/useLiveAnnouncement';
 import { createPriceBreakdown } from '../lib/dealScore';
 import type { EnrichedSeatListing } from '../types/venue';
+import { useLiveAnnouncement } from './useLiveAnnouncement';
+
+const TIMING = {
+    reannounceDelayMs: 20,
+    justBeforeDelayMs: 19,
+    singleTickMs: 1,
+    halfDelayMs: 10,
+    pastDelayMs: 25,
+} as const;
+
+const SEAT_FIXTURE_DEFAULTS = {
+    seatNumber: 3,
+    sightlineFactor: 0.92,
+    basePriceDollars: 240,
+    coordX: 478,
+    coordY: 338,
+    dealScore: 8.8,
+    relativePriceRatio: 0.82,
+} as const;
+
+const SELECTION_TEST_SEATS = {
+    fractionalSeatNumber: 4,
+    fractionalBaseDollars: 130,
+    wholeDollarSeatNumber: 1,
+    wholeDollarBaseDollars: 150,
+} as const;
+
+const FILTER_COUNTS = {
+    totalAvailable: 40,
+    pluralMatch: 5,
+    singularMatch: 1,
+    zeroMatch: 0,
+} as const;
 
 function makeEnrichedSeat(
     overrides: Partial<EnrichedSeatListing> = {}
@@ -12,19 +44,26 @@ function makeEnrichedSeat(
         sectionId: overrides.sectionId ?? 'SEC-FLR-A',
         sectionName: overrides.sectionName ?? 'Floor A (Center)',
         row: overrides.row ?? 'B',
-        seatNumber: overrides.seatNumber ?? 3,
+        seatNumber: overrides.seatNumber ?? SEAT_FIXTURE_DEFAULTS.seatNumber,
         isAvailable: overrides.isAvailable ?? true,
         isAccessible: overrides.isAccessible ?? false,
         isAisle: overrides.isAisle ?? false,
-        sightlineFactor: overrides.sightlineFactor ?? 0.92,
-        pricing: overrides.pricing ?? createPriceBreakdown(240),
-        coordinates: overrides.coordinates ?? { x: 478, y: 338 },
-        dealScore: overrides.dealScore ?? 8.8,
+        sightlineFactor:
+            overrides.sightlineFactor ?? SEAT_FIXTURE_DEFAULTS.sightlineFactor,
+        pricing:
+            overrides.pricing ??
+            createPriceBreakdown(SEAT_FIXTURE_DEFAULTS.basePriceDollars),
+        coordinates: overrides.coordinates ?? {
+            x: SEAT_FIXTURE_DEFAULTS.coordX,
+            y: SEAT_FIXTURE_DEFAULTS.coordY,
+        },
+        dealScore: overrides.dealScore ?? SEAT_FIXTURE_DEFAULTS.dealScore,
         dealTier: overrides.dealTier ?? 'great',
         dealSummary:
             overrides.dealSummary ??
             'Deal Score 8.8/10 — 18% below section median (prime sightline).',
-        relativePriceRatio: overrides.relativePriceRatio ?? 0.82,
+        relativePriceRatio:
+            overrides.relativePriceRatio ?? SEAT_FIXTURE_DEFAULTS.relativePriceRatio,
     };
 }
 
@@ -86,20 +125,39 @@ describe('useLiveAnnouncement', () => {
         expect(result.current.politeMessage).toBe(message);
 
         act(() => {
-            result.current.announce(message, 'polite');
-        });
-        // Temporarily cleared so screen readers detect a fresh DOM text node insertion
-        expect(result.current.politeMessage).toBe('');
-
-        act(() => {
-            vi.advanceTimersByTime(19);
+            result.current.announce(`  ${message}  `, 'polite');
         });
         expect(result.current.politeMessage).toBe('');
 
         act(() => {
-            vi.advanceTimersByTime(1);
+            vi.advanceTimersByTime(TIMING.justBeforeDelayMs);
+        });
+        expect(result.current.politeMessage).toBe('');
+
+        act(() => {
+            vi.advanceTimersByTime(TIMING.singleTickMs);
         });
         expect(result.current.politeMessage).toBe(message);
+    });
+
+    it('cycles duplicate assertive messages through an empty clear before restoring after 20ms', () => {
+        const { result } = renderHook(() => useLiveAnnouncement());
+        const alertText = 'No available seats match the current filters.';
+
+        act(() => {
+            result.current.announce(alertText, 'assertive');
+        });
+        expect(result.current.assertiveMessage).toBe(alertText);
+
+        act(() => {
+            result.current.announce(alertText, 'assertive');
+        });
+        expect(result.current.assertiveMessage).toBe('');
+
+        act(() => {
+            vi.advanceTimersByTime(TIMING.reannounceDelayMs);
+        });
+        expect(result.current.assertiveMessage).toBe(alertText);
     });
 
     it('cancels a pending duplicate-reset timer if a newer announcement arrives early', () => {
@@ -114,14 +172,13 @@ describe('useLiveAnnouncement', () => {
         expect(result.current.politeMessage).toBe('');
 
         act(() => {
-            vi.advanceTimersByTime(10);
+            vi.advanceTimersByTime(TIMING.halfDelayMs);
             result.current.announce('Second message', 'polite');
         });
         expect(result.current.politeMessage).toBe('Second message');
 
-        // Advancing past the original 20ms mark must not overwrite with stale 'First message'
         act(() => {
-            vi.advanceTimersByTime(25);
+            vi.advanceTimersByTime(TIMING.pastDelayMs);
         });
         expect(result.current.politeMessage).toBe('Second message');
     });
@@ -132,8 +189,8 @@ describe('useLiveAnnouncement', () => {
         // Unfiltered plural
         act(() => {
             result.current.announceFilterResults({
-                matchingCount: 40,
-                totalAvailableCount: 40,
+                matchingCount: FILTER_COUNTS.totalAvailable,
+                totalAvailableCount: FILTER_COUNTS.totalAvailable,
                 hasActiveFilters: false,
             });
         });
@@ -141,11 +198,23 @@ describe('useLiveAnnouncement', () => {
             '40 available seats shown on map.'
         );
 
-        // Filtered singular ("seat")
+        // Unfiltered singular
         act(() => {
             result.current.announceFilterResults({
-                matchingCount: 1,
-                totalAvailableCount: 40,
+                matchingCount: FILTER_COUNTS.singularMatch,
+                totalAvailableCount: FILTER_COUNTS.singularMatch,
+                hasActiveFilters: false,
+            });
+        });
+        expect(result.current.politeMessage).toBe(
+            '1 available seat shown on map.'
+        );
+
+        // Filtered singular
+        act(() => {
+            result.current.announceFilterResults({
+                matchingCount: FILTER_COUNTS.singularMatch,
+                totalAvailableCount: FILTER_COUNTS.totalAvailable,
                 hasActiveFilters: true,
             });
         });
@@ -153,11 +222,11 @@ describe('useLiveAnnouncement', () => {
             '1 matching available seat out of 40 total available.'
         );
 
-        // Filtered plural ("seats")
+        // Filtered plural
         act(() => {
             result.current.announceFilterResults({
-                matchingCount: 5,
-                totalAvailableCount: 40,
+                matchingCount: FILTER_COUNTS.pluralMatch,
+                totalAvailableCount: FILTER_COUNTS.totalAvailable,
                 hasActiveFilters: true,
             });
         });
@@ -168,8 +237,8 @@ describe('useLiveAnnouncement', () => {
         // Zero matches -> assertive alert
         act(() => {
             result.current.announceFilterResults({
-                matchingCount: 0,
-                totalAvailableCount: 40,
+                matchingCount: FILTER_COUNTS.zeroMatch,
+                totalAvailableCount: FILTER_COUNTS.totalAvailable,
                 hasActiveFilters: true,
             });
         });
@@ -178,21 +247,40 @@ describe('useLiveAnnouncement', () => {
         );
     });
 
-    it('formats announceSeatSelection with all-in price and dealSummary, or clears when null', () => {
+    it('formats announceSeatSelection for fractional and whole-dollar prices, or clears when null', () => {
         const { result } = renderHook(() => useLiveAnnouncement());
-        const seat = makeEnrichedSeat({
+        const fractionalSeat = makeEnrichedSeat({
             sectionName: 'Lower Bowl 104 (West)',
             row: '3',
-            seatNumber: 4,
-            pricing: createPriceBreakdown(130), // $130 + $23.40 + $5 = $158.40
+            seatNumber: SELECTION_TEST_SEATS.fractionalSeatNumber,
+            pricing: createPriceBreakdown(
+                SELECTION_TEST_SEATS.fractionalBaseDollars
+            ),
             dealSummary: 'Deal Score 9.1/10 — 24% below section median (aisle seat).',
         });
 
         act(() => {
-            result.current.announceSeatSelection(seat);
+            result.current.announceSeatSelection(fractionalSeat);
         });
         expect(result.current.politeMessage).toBe(
             'Lower Bowl 104 (West), Row 3, Seat 4, $158.40 all-in. Deal Score 9.1/10 — 24% below section median (aisle seat).'
+        );
+
+        const wholeDollarSeat = makeEnrichedSeat({
+            sectionName: 'Floor A (Center)',
+            row: '1',
+            seatNumber: SELECTION_TEST_SEATS.wholeDollarSeatNumber,
+            pricing: createPriceBreakdown(
+                SELECTION_TEST_SEATS.wholeDollarBaseDollars
+            ),
+            dealSummary: 'Deal Score 9.2/10 — 15% below section median.',
+        });
+
+        act(() => {
+            result.current.announceSeatSelection(wholeDollarSeat);
+        });
+        expect(result.current.politeMessage).toBe(
+            'Floor A (Center), Row 1, Seat 1, $182 all-in. Deal Score 9.2/10 — 15% below section median.'
         );
 
         act(() => {
@@ -201,23 +289,31 @@ describe('useLiveAnnouncement', () => {
         expect(result.current.politeMessage).toBe('Seat selection cleared.');
     });
 
-    it('clears both channels and resets duplicate tracking via clearAnnouncements', () => {
+    it('clears both channels, cancels in-flight reset timers, and resets duplicate tracking via clearAnnouncements', () => {
         const { result } = renderHook(() => useLiveAnnouncement());
 
         act(() => {
             result.current.announce('Polite text', 'polite');
             result.current.announce('Assertive text', 'assertive');
         });
+        // Trigger an in-flight 20ms duplicate timer
+        act(() => {
+            result.current.announce('Polite text', 'polite');
+        });
 
         act(() => {
             result.current.clearAnnouncements();
         });
-
         expect(result.current.politeMessage).toBe('');
         expect(result.current.assertiveMessage).toBe('');
 
-        // Because lastPoliteRef was reset, setting 'Polite text' again updates immediately
-        // without going through a 20ms blank cycle.
+        // Advancing timers must not resurrect the canceled duplicate announcement
+        act(() => {
+            vi.advanceTimersByTime(TIMING.pastDelayMs);
+        });
+        expect(result.current.politeMessage).toBe('');
+
+        // Re-announcing 'Polite text' now updates immediately without a 20ms blank cycle
         act(() => {
             result.current.announce('Polite text', 'polite');
         });

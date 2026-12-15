@@ -4,6 +4,8 @@ import type { EnrichedSeatListing } from '../types/venue';
 
 export type AnnouncementPoliteness = 'polite' | 'assertive';
 
+const REANNOUNCE_DELAY_MS = 20;
+
 export interface LiveAnnouncementState {
     politeMessage: string;
     assertiveMessage: string;
@@ -70,95 +72,95 @@ export function useLiveAnnouncement(): UseLiveAnnouncementResult {
                     lastRef.current = normalized;
                     setter(normalized);
                     timeoutRef.current = null;
-                }, 20);
-                return;
-            }
+            }, REANNOUNCE_DELAY_MS);
+    return;
+}
 
-            lastRef.current = normalized;
-            setter(normalized);
+lastRef.current = normalized;
+setter(normalized);
 
-            if (politeness === 'assertive') {
-                timeoutRef.current = window.setTimeout(() => {
-                    timeoutRef.current = null;
-                }, 20);
+if (politeness === 'assertive') {
+    timeoutRef.current = window.setTimeout(() => {
+        timeoutRef.current = null;
+}, REANNOUNCE_DELAY_MS);
             }
         },
-        [clearScheduledReset]
+[clearScheduledReset]
     );
 
-    const announce = useCallback(
-        (message: string, politeness: AnnouncementPoliteness = 'polite') => {
-            if (politeness === 'assertive') {
-                setChannelMessage(
-                    message,
-                    'assertive',
-                    setAssertiveMessage,
-                    lastAssertiveRef
-                );
-                return;
-            }
+const announce = useCallback(
+    (message: string, politeness: AnnouncementPoliteness = 'polite') => {
+        if (politeness === 'assertive') {
+            setChannelMessage(
+                message,
+                'assertive',
+                setAssertiveMessage,
+                lastAssertiveRef
+            );
+            return;
+        }
 
-            setChannelMessage(message, 'polite', setPoliteMessage, lastPoliteRef);
-        },
-        [setChannelMessage]
-    );
+        setChannelMessage(message, 'polite', setPoliteMessage, lastPoliteRef);
+    },
+    [setChannelMessage]
+);
 
-    const announceFilterResults = useCallback(
-        ({
-            matchingCount,
-            totalAvailableCount,
-            hasActiveFilters,
-        }: {
-            matchingCount: number;
-            totalAvailableCount: number;
-            hasActiveFilters: boolean;
-        }) => {
-            if (matchingCount === 0) {
-                announce(
-                    'No available seats match the current filters. Adjust filters or reset to view all seats.',
-                    'assertive'
-                );
-                return;
-            }
+const announceFilterResults = useCallback(
+    ({
+        matchingCount,
+        totalAvailableCount,
+        hasActiveFilters,
+    }: {
+        matchingCount: number;
+        totalAvailableCount: number;
+        hasActiveFilters: boolean;
+    }) => {
+        if (matchingCount === 0) {
+            announce(
+                'No available seats match the current filters. Adjust filters or reset to view all seats.',
+                'assertive'
+            );
+            return;
+        }
 
-            const seatWord = matchingCount === 1 ? 'seat' : 'seats';
-            const scopeText = hasActiveFilters
-                ? `${matchingCount} matching available ${seatWord} out of ${totalAvailableCount} total available.`
-                : `${matchingCount} available ${seatWord} shown on map.`;
+        const seatWord = matchingCount === 1 ? 'seat' : 'seats';
+        const scopeText = hasActiveFilters
+            ? `${matchingCount} matching available ${seatWord} out of ${totalAvailableCount} total available.`
+            : `${matchingCount} available ${seatWord} shown on map.`;
 
-            announce(scopeText, 'polite');
-        },
-        [announce]
-    );
+        announce(scopeText, 'polite');
+    },
+    [announce]
+);
 
-    const announceSeatSelection = useCallback(
-        (seat: EnrichedSeatListing | null) => {
-            if (!seat) {
-                announce('Seat selection cleared.', 'polite');
-                return;
-            }
+const announceSeatSelection = useCallback(
+    (seat: EnrichedSeatListing | null) => {
+        if (!seat) {
+            announce('Seat selection cleared.', 'polite');
+            return;
+        }
 
-            const allInFormatted = formatCentsToDollars(seat.pricing.allInPriceCents);
-            const summary = `${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}, ${allInFormatted} all-in. ${seat.dealSummary}`;
-            announce(summary, 'polite');
-        },
-        [announce]
-    );
+        const allInFormatted = formatCentsToDollars(seat.pricing.allInPriceCents);
+        const summary = `${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}, ${allInFormatted} all-in. ${seat.dealSummary}`;
+        announce(summary, 'polite');
+    },
+    [announce]
+);
 
-    const clearAnnouncements = useCallback(() => {
-        clearScheduledReset();
-        lastPoliteRef.current = '';
-        lastAssertiveRef.current = '';
-        setPoliteMessage('');
-        setAssertiveMessage('');
-    }, [clearScheduledReset]);
+const clearAnnouncements = useCallback(() => {
+    clearScheduledReset();
+    lastPoliteRef.current = '';
+    lastAssertiveRef.current = '';
+    setPoliteMessage('');
+    setAssertiveMessage('');
+}, [clearScheduledReset]);
 
-    return {
-        politeMessage,
-        assertiveMessage,
-        announce,
-        announceFilterResults,
-        announceSeatSelection,
-        clearAnnouncements,
-    };
+return {
+    politeMessage,
+    assertiveMessage,
+    announce,
+    announceFilterResults,
+    announceSeatSelection,
+    clearAnnouncements,
+};
 }
