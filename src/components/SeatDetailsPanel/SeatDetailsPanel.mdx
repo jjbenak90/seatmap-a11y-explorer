@@ -18,22 +18,22 @@ import * as SeatDetailsPanelStories from './SeatDetailsPanel.stories';
 
 ## Deal Tier & Feature Badges
 
-| Deal Tier | Badge Label | Tailwind Styling |
-| --- | --- | --- |
-| `great` | `Great Deal` | `border-green-700 bg-green-100 text-green-900` |
-| `good` | `Good Deal` | `border-teal-700 bg-teal-100 text-teal-900` |
-| `fair` | `Fair Price` | `border-amber-700 bg-amber-100 text-amber-900` |
+| Deal Tier      | Badge Label    | Tailwind Styling                                  |
+| -------------- | -------------- | ------------------------------------------------- |
+| `great`        | `Great Deal`   | `border-green-700 bg-green-100 text-green-900`    |
+| `good`         | `Good Deal`    | `border-teal-700 bg-teal-100 text-teal-900`       |
+| `fair`         | `Fair Price`   | `border-amber-700 bg-amber-100 text-amber-900`    |
 | `above-market` | `Above Median` | `border-orange-700 bg-orange-100 text-orange-900` |
 
 Feature badges display `Wheelchair Accessible` (`isAccessible`), `Aisle Seat` (`isAisle`), both when applicable, or `Standard Seating` when neither is true.
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `selectedSeat` | `EnrichedSeatListing \| null` | Yes | — | Currently selected enriched seat listing, or `null` to render the empty-state prompt. |
-| `onClearSelection` | `() => void` | Yes | — | Fired when the user activates **Clear selection**. |
-| `onConfirmSeat` | `(seat: EnrichedSeatListing) => void` | No | — | Optional primary confirmation handler; when omitted, the **Select Seat** button is not rendered. |
+| Prop               | Type                                  | Required | Default | Description                                                                                      |
+| ------------------ | ------------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `selectedSeat`     | `EnrichedSeatListing \| null`         | Yes      | —       | Currently selected enriched seat listing, or `null` to render the empty-state prompt.            |
+| `onClearSelection` | `() => void`                          | Yes      | —       | Fired when the user activates **Clear selection**.                                               |
+| `onConfirmSeat`    | `(seat: EnrichedSeatListing) => void` | No       | —       | Optional primary confirmation handler; when omitted, the **Select Seat** button is not rendered. |
 
 ## Basic Usage
 
@@ -45,40 +45,42 @@ import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
 import type { EnrichedSeatListing } from '../../types/venue';
 
 export function SelectedSeatSidebar({
-    selectedSeat,
-    onClear,
+	selectedSeat,
+	onClear,
 }: {
-    selectedSeat: EnrichedSeatListing | null;
-    onClear: () => void;
+	selectedSeat: EnrichedSeatListing | null;
+	onClear: () => void;
 }) {
-    const [heldSeat, setHeldSeat] = useState<EnrichedSeatListing | null>(null);
-    const { politeMessage, assertiveMessage, announce, announceSeatSelection } =
-        useLiveAnnouncement();
+	const [heldSeat, setHeldSeat] = useState<EnrichedSeatListing | null>(null);
+	const { politeMessage, assertiveMessage, announce, announceSeatSelection } =
+		useLiveAnnouncement();
 
-    const handleClear = () => {
-        setHeldSeat(null);
-        onClear();
-        announceSeatSelection(null);
-    };
+	const handleClear = () => {
+		setHeldSeat(null);
+		onClear();
+		announceSeatSelection(null);
+	};
 
-    const handleConfirm = (seat: EnrichedSeatListing) => {
-        setHeldSeat(seat);
-        announce(`Selected ${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}.`);
-    };
+	const handleConfirm = (seat: EnrichedSeatListing) => {
+		setHeldSeat(seat);
+		announce(
+			`Selected ${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}.`
+		);
+	};
 
-    return (
-        <>
-            <SeatDetailsPanel
-                selectedSeat={heldSeat ?? selectedSeat}
-                onClearSelection={handleClear}
-                onConfirmSeat={handleConfirm}
-            />
-            <LiveRegion
-                politeMessage={politeMessage}
-                assertiveMessage={assertiveMessage}
-            />
-        </>
-    );
+	return (
+		<>
+			<SeatDetailsPanel
+				selectedSeat={heldSeat ?? selectedSeat}
+				onClearSelection={handleClear}
+				onConfirmSeat={handleConfirm}
+			/>
+			<LiveRegion
+				politeMessage={politeMessage}
+				assertiveMessage={assertiveMessage}
+			/>
+		</>
+	);
 }
 ```
 

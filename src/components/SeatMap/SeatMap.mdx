@@ -13,49 +13,49 @@ import * as SeatMapStories from './SeatMap.stories';
 
 Only the active reachable seat holds `tabIndex="0"` while all other seats hold `tabIndex="-1"`. Tabbing into the map lands directly on the active seat without forcing keyboard users to tab through every seat node.
 
-| Key | Behavior |
-| --- | --- |
-| `Tab` / `Shift+Tab` | Enters or exits the seat map via the single active seat (`tabIndex="0"`). |
+| Key                        | Behavior                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab` / `Shift+Tab`        | Enters or exits the seat map via the single active seat (`tabIndex="0"`).                                                                               |
 | `ArrowLeft` / `ArrowRight` | Moves focus horizontally across reachable seats, wrapping to the previous/next row at row edges and looping between the first and last reachable seats. |
-| `ArrowUp` / `ArrowDown` | Moves focus vertically to the closest aligned reachable seat in an adjacent row. |
-| `Home` / `End` | Jumps focus to the first or last reachable seat in reading order (also handled at the map container level). |
-| `Enter` / `Space` | Activates `onSelectSeat` for the focused available seat. Unavailable (`sold` or `filtered-out`) seats are ignored. |
+| `ArrowUp` / `ArrowDown`    | Moves focus vertically to the closest aligned reachable seat in an adjacent row.                                                                        |
+| `Home` / `End`             | Jumps focus to the first or last reachable seat in reading order (also handled at the map container level).                                             |
+| `Enter` / `Space`          | Activates `onSelectSeat` for the focused available seat. Unavailable (`sold` or `filtered-out`) seats are ignored.                                      |
 
 ### ARIA & Screen-Reader Semantics
 
 - The `<svg>` uses `role="application"` with `aria-roledescription="seat map"` and a descriptive `aria-label` summarizing keyboard instructions so screen readers (Narrator, NVDA, JAWS) pass arrow keys directly to the widget instead of intercepting them in browse/scan mode.
 - Decorative layers (stage reference, section polygons, section labels, and status glyphs) are marked `aria-hidden="true"`.
 - Each interactive seat `<g>` exposes `role="button"`, `aria-pressed` (selection state), `aria-disabled` (unavailable state), and a full spoken description from `buildSeatAriaLabel`:
-  - Format: `Section, Row, Seat, Status, [Selected], $All-In Price, Deal Tier (Score out of 10), [Wheelchair accessible], [Aisle seat].`
+    - Format: `Section, Row, Seat, Status, [Selected], $All-In Price, Deal Tier (Score out of 10), [Wheelchair accessible], [Aisle seat].`
 - Pair `onSelectSeat` and `onFocusSeatChange` with `useLiveAnnouncement` and `<LiveRegion />` so selection changes and filter counts are announced cleanly.
 
 ## Non-Color Visual Cues (WCAG 1.4.1)
 
 Seat state and features never rely on color alone:
 
-| State / Feature | Visual Indicator |
-| --- | --- |
-| Standard seat | Circle (`<circle>`) |
-| Wheelchair accessible (`isAccessible`) | Rounded square (`<rect>`) |
-| Active keyboard focus | High-contrast double focus ring (white halo + blue ring, visible only while focused) |
-| Selected seat | `✓` glyph + white border + `aria-pressed="true"` |
-| Sold seat | `×` glyph + muted fill + `aria-disabled="true"` |
-| Filtered-out seat | Reduced opacity (`0.45`) + neutral fill + `aria-disabled="true"` |
-| Great deal (`dealTier === 'great'`) | Centered white dot indicator |
+| State / Feature                        | Visual Indicator                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------ |
+| Standard seat                          | Circle (`<circle>`)                                                                  |
+| Wheelchair accessible (`isAccessible`) | Rounded square (`<rect>`)                                                            |
+| Active keyboard focus                  | High-contrast double focus ring (white halo + blue ring, visible only while focused) |
+| Selected seat                          | `✓` glyph + white border + `aria-pressed="true"`                                     |
+| Sold seat                              | `×` glyph + muted fill + `aria-disabled="true"`                                      |
+| Filtered-out seat                      | Reduced opacity (`0.45`) + neutral fill + `aria-disabled="true"`                     |
+| Great deal (`dealTier === 'great'`)    | Centered white dot indicator                                                         |
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `sections` | `VenueSection[]` | Yes | — | Section polygons (`svgPolygon`) and `labelPosition` coordinates for spatial context. |
-| `seats` | `EnrichedSeatListing[]` | Yes | — | Seat listings enriched with `dealScore`, `dealTier`, `dealSummary`, and integer-cent `pricing`. |
-| `filters` | `FilterState` | Yes | — | Active filter state used to classify seats as `available`, `sold`, or `filtered-out`. |
-| `selectedSeatId` | `string \| null` | Yes | — | Currently selected seat ID, or `null` when none is selected. |
-| `onSelectSeat` | `(seat: EnrichedSeatListing) => void` | Yes | — | Fired when an available seat is activated via click, `Enter`, or `Space`. |
-| `onFocusSeatChange` | `(seat: EnrichedSeatListing \| null) => void` | No | — | Fired whenever roving keyboard focus moves to a different seat (or `null` when none are reachable). |
-| `viewBoxWidth` | `number` | No | `960` | SVG `viewBox` width in coordinate units. |
-| `viewBoxHeight` | `number` | No | `640` | SVG `viewBox` height in coordinate units. |
-| `ariaLabel` | `string` | No | *(Built-in instructions)* | Accessible label applied to the `<svg role="application">` element. |
+| Prop                | Type                                          | Required | Default                   | Description                                                                                         |
+| ------------------- | --------------------------------------------- | -------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `sections`          | `VenueSection[]`                              | Yes      | —                         | Section polygons (`svgPolygon`) and `labelPosition` coordinates for spatial context.                |
+| `seats`             | `EnrichedSeatListing[]`                       | Yes      | —                         | Seat listings enriched with `dealScore`, `dealTier`, `dealSummary`, and integer-cent `pricing`.     |
+| `filters`           | `FilterState`                                 | Yes      | —                         | Active filter state used to classify seats as `available`, `sold`, or `filtered-out`.               |
+| `selectedSeatId`    | `string \| null`                              | Yes      | —                         | Currently selected seat ID, or `null` when none is selected.                                        |
+| `onSelectSeat`      | `(seat: EnrichedSeatListing) => void`         | Yes      | —                         | Fired when an available seat is activated via click, `Enter`, or `Space`.                           |
+| `onFocusSeatChange` | `(seat: EnrichedSeatListing \| null) => void` | No       | —                         | Fired whenever roving keyboard focus moves to a different seat (or `null` when none are reachable). |
+| `viewBoxWidth`      | `number`                                      | No       | `960`                     | SVG `viewBox` width in coordinate units.                                                            |
+| `viewBoxHeight`     | `number`                                      | No       | `640`                     | SVG `viewBox` height in coordinate units.                                                           |
+| `ariaLabel`         | `string`                                      | No       | _(Built-in instructions)_ | Accessible label applied to the `<svg role="application">` element.                                 |
 
 ## Basic Usage
 
@@ -64,34 +64,37 @@ import { useState } from 'react';
 import { LiveRegion } from '../LiveRegion/LiveRegion';
 import { SeatMap } from './SeatMap';
 import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
-import { DEFAULT_FILTER_STATE, type EnrichedSeatListing } from '../../types/venue';
+import {
+	DEFAULT_FILTER_STATE,
+	type EnrichedSeatListing,
+} from '../../types/venue';
 
 export function ArenaSeatExplorer({ sections, seats }) {
-    const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
-    const { politeMessage, assertiveMessage, announceSeatSelection } =
-        useLiveAnnouncement();
+	const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
+	const { politeMessage, assertiveMessage, announceSeatSelection } =
+		useLiveAnnouncement();
 
-    const handleSelectSeat = (seat: EnrichedSeatListing) => {
-        const nextSeat = selectedSeatId === seat.id ? null : seat;
-        setSelectedSeatId(nextSeat?.id ?? null);
-        announceSeatSelection(nextSeat);
-    };
+	const handleSelectSeat = (seat: EnrichedSeatListing) => {
+		const nextSeat = selectedSeatId === seat.id ? null : seat;
+		setSelectedSeatId(nextSeat?.id ?? null);
+		announceSeatSelection(nextSeat);
+	};
 
-    return (
-        <>
-            <SeatMap
-                sections={sections}
-                seats={seats}
-                filters={DEFAULT_FILTER_STATE}
-                selectedSeatId={selectedSeatId}
-                onSelectSeat={handleSelectSeat}
-            />
-            <LiveRegion
-                politeMessage={politeMessage}
-                assertiveMessage={assertiveMessage}
-            />
-        </>
-    );
+	return (
+		<>
+			<SeatMap
+				sections={sections}
+				seats={seats}
+				filters={DEFAULT_FILTER_STATE}
+				selectedSeatId={selectedSeatId}
+				onSelectSeat={handleSelectSeat}
+			/>
+			<LiveRegion
+				politeMessage={politeMessage}
+				assertiveMessage={assertiveMessage}
+			/>
+		</>
+	);
 }
 ```
 

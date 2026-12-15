@@ -18,25 +18,25 @@ import * as FilterBarStories from './FilterBar.stories';
 - Checkboxes are grouped inside a semantic `<fieldset>` with a `<legend>` (`Seat features`).
 - All interactive controls include high-contrast `focus-visible` rings (`outline-blue-600`).
 
-| Control | Role | Keyboard Behavior |
-| --- | --- | --- |
-| Reset filters | `button` | Disabled when on `DEFAULT_FILTER_STATE`; activates via `Enter` / `Space` when filters are active. |
-| Max all-in price | `slider` | `ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` step by `priceStep`; reaching `priceCeilingMax` clears the cap (`null`). |
-| Minimum deal rating | `combobox` | Standard native `<select>` navigation (`ArrowUp` / `ArrowDown` / `Space` / `Enter`). |
-| Section | `combobox` | Filters `sectionIds` to `[sectionId]` or `[]` when `'All sections'` is selected. |
-| Seat features | `group` (`checkbox`) | `Tab` between checkboxes and press `Space` to toggle `accessibleOnly` / `aisleOnly`. |
+| Control             | Role                 | Keyboard Behavior                                                                                                             |
+| ------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Reset filters       | `button`             | Disabled when on `DEFAULT_FILTER_STATE`; activates via `Enter` / `Space` when filters are active.                             |
+| Max all-in price    | `slider`             | `ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` step by `priceStep`; reaching `priceCeilingMax` clears the cap (`null`). |
+| Minimum deal rating | `combobox`           | Standard native `<select>` navigation (`ArrowUp` / `ArrowDown` / `Space` / `Enter`).                                          |
+| Section             | `combobox`           | Filters `sectionIds` to `[sectionId]` or `[]` when `'All sections'` is selected.                                              |
+| Seat features       | `group` (`checkbox`) | `Tab` between checkboxes and press `Space` to toggle `accessibleOnly` / `aisleOnly`.                                          |
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `filters` | `FilterState` | Yes | — | Controlled filter criteria (`maxAllInDollars`, `minDealScore`, `sectionIds`, `rows`, `accessibleOnly`, `aisleOnly`, `availableOnly`). |
-| `sections` | `VenueSection[]` | Yes | — | Venue sections rendered as options in the Section dropdown. |
-| `matchingCount` | `number` | Yes | — | Count of currently matching available seats displayed in the `role="status"` summary. |
-| `totalAvailableCount` | `number` | Yes | — | Total available seats before filtering. |
-| `onFiltersChange` | `(nextFilters: FilterState) => void` | Yes | — | Called whenever any control changes or **Reset filters** is clicked. |
-| `priceCeilingMax` | `number` | No | `600` | Upper bound for the max all-in price slider; selecting this value clears the price cap (`null`). |
-| `priceStep` | `number` | No | `10` | Step increment (in dollars) for the max all-in price slider. |
+| Prop                  | Type                                 | Required | Default | Description                                                                                                                           |
+| --------------------- | ------------------------------------ | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `filters`             | `FilterState`                        | Yes      | —       | Controlled filter criteria (`maxAllInDollars`, `minDealScore`, `sectionIds`, `rows`, `accessibleOnly`, `aisleOnly`, `availableOnly`). |
+| `sections`            | `VenueSection[]`                     | Yes      | —       | Venue sections rendered as options in the Section dropdown.                                                                           |
+| `matchingCount`       | `number`                             | Yes      | —       | Count of currently matching available seats displayed in the `role="status"` summary.                                                 |
+| `totalAvailableCount` | `number`                             | Yes      | —       | Total available seats before filtering.                                                                                               |
+| `onFiltersChange`     | `(nextFilters: FilterState) => void` | Yes      | —       | Called whenever any control changes or **Reset filters** is clicked.                                                                  |
+| `priceCeilingMax`     | `number`                             | No       | `600`   | Upper bound for the max all-in price slider; selecting this value clears the price cap (`null`).                                      |
+| `priceStep`           | `number`                             | No       | `10`    | Step increment (in dollars) for the max all-in price slider.                                                                          |
 
 ## Basic Usage
 
@@ -47,50 +47,50 @@ import { LiveRegion } from '../LiveRegion/LiveRegion';
 import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
 import { filterListings, hasActiveFilters } from '../../lib/filters';
 import {
-    DEFAULT_FILTER_STATE,
-    type EnrichedSeatListing,
-    type FilterState,
-    type VenueSection,
+	DEFAULT_FILTER_STATE,
+	type EnrichedSeatListing,
+	type FilterState,
+	type VenueSection,
 } from '../../types/venue';
 
 export function SeatFilterSection({
-    sections,
-    seats,
+	sections,
+	seats,
 }: {
-    sections: VenueSection[];
-    seats: EnrichedSeatListing[];
+	sections: VenueSection[];
+	seats: EnrichedSeatListing[];
 }) {
-    const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTER_STATE);
-    const { politeMessage, assertiveMessage, announceFilterResults } =
-        useLiveAnnouncement();
+	const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTER_STATE);
+	const { politeMessage, assertiveMessage, announceFilterResults } =
+		useLiveAnnouncement();
 
-    const totalAvailableCount = seats.filter((s) => s.isAvailable).length;
-    const matchingSeats = filterListings(seats, filters);
+	const totalAvailableCount = seats.filter((s) => s.isAvailable).length;
+	const matchingSeats = filterListings(seats, filters);
 
-    const handleFiltersChange = (nextFilters: FilterState) => {
-        setFilters(nextFilters);
-        announceFilterResults({
-            matchingCount: filterListings(seats, nextFilters).length,
-            totalAvailableCount,
-            hasActiveFilters: hasActiveFilters(nextFilters),
-        });
-    };
+	const handleFiltersChange = (nextFilters: FilterState) => {
+		setFilters(nextFilters);
+		announceFilterResults({
+			matchingCount: filterListings(seats, nextFilters).length,
+			totalAvailableCount,
+			hasActiveFilters: hasActiveFilters(nextFilters),
+		});
+	};
 
-    return (
-        <>
-            <FilterBar
-                filters={filters}
-                sections={sections}
-                matchingCount={matchingSeats.length}
-                totalAvailableCount={totalAvailableCount}
-                onFiltersChange={handleFiltersChange}
-            />
-            <LiveRegion
-                politeMessage={politeMessage}
-                assertiveMessage={assertiveMessage}
-            />
-        </>
-    );
+	return (
+		<>
+			<FilterBar
+				filters={filters}
+				sections={sections}
+				matchingCount={matchingSeats.length}
+				totalAvailableCount={totalAvailableCount}
+				onFiltersChange={handleFiltersChange}
+			/>
+			<LiveRegion
+				politeMessage={politeMessage}
+				assertiveMessage={assertiveMessage}
+			/>
+		</>
+	);
 }
 ```
 

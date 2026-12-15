@@ -11,10 +11,10 @@ import * as LiveRegionStories from './LiveRegion.stories';
 
 ## Channels & Politeness
 
-| Channel | Role | `aria-live` | `aria-atomic` | `data-testid` | When to Use |
-| --- | --- | --- | --- | --- | --- |
-| Polite | `status` | `polite` | `true` | `${id}-polite` | Non-intrusive updates that wait for speech to finish (seat selections, matching filter counts). |
-| Assertive | `alert` | `assertive` | `true` | `${id}-assertive` | Urgent updates that interrupt current speech (zero seats matching filters, critical errors). |
+| Channel   | Role     | `aria-live` | `aria-atomic` | `data-testid`     | When to Use                                                                                     |
+| --------- | -------- | ----------- | ------------- | ----------------- | ----------------------------------------------------------------------------------------------- |
+| Polite    | `status` | `polite`    | `true`        | `${id}-polite`    | Non-intrusive updates that wait for speech to finish (seat selections, matching filter counts). |
+| Assertive | `alert`  | `assertive` | `true`        | `${id}-assertive` | Urgent updates that interrupt current speech (zero seats matching filters, critical errors).    |
 
 ## Why Visually Hidden (Not `display: none`)
 
@@ -24,22 +24,22 @@ Screen readers ignore nodes styled with `display: none` (`hidden`) or `visibilit
 
 ## Props
 
-| Prop | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `politeMessage` | `string` | Yes | — | Text rendered into the `role="status"` (`aria-live="polite"`) region. |
-| `assertiveMessage` | `string` | Yes | — | Text rendered into the `role="alert"` (`aria-live="assertive"`) region. |
-| `id` | `string` | No | `'seatmap-live-region'` | Base `id` and `data-testid` prefix applied to the container (`${id}`) and child regions (`${id}-polite`, `${id}-assertive`). |
+| Prop               | Type     | Required | Default                 | Description                                                                                                                  |
+| ------------------ | -------- | -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `politeMessage`    | `string` | Yes      | —                       | Text rendered into the `role="status"` (`aria-live="polite"`) region.                                                        |
+| `assertiveMessage` | `string` | Yes      | —                       | Text rendered into the `role="alert"` (`aria-live="assertive"`) region.                                                      |
+| `id`               | `string` | No       | `'seatmap-live-region'` | Base `id` and `data-testid` prefix applied to the container (`${id}`) and child regions (`${id}-polite`, `${id}-assertive`). |
 
 ## Pairing with `useLiveAnnouncement`
 
 Use the `useLiveAnnouncement` hook (`src/hooks/useLiveAnnouncement.ts`) to drive `LiveRegion`. It manages channel routing, whitespace trimming, formatted seat/filter helpers, and a **20ms clear-and-restore cycle** when re-announcing an identical string so screen readers speak repeated updates.
 
-| Helper | Channel | Behavior |
-| --- | --- | --- |
-| `announce(message, politeness?)` | `'polite'` (default) or `'assertive'` | Trims text, clears channel on blank input, and briefly clears before restoring after 20ms if the exact same message is repeated. |
-| `announceFilterResults({ matchingCount, totalAvailableCount, hasActiveFilters })` | `'polite'` / `'assertive'` | Announces singular/plural matching seat counts politely, or announces a zero-match recovery prompt assertively when `matchingCount === 0`. |
-| `announceSeatSelection(seat \| null)` | `'polite'` | Announces section, row, seat number, formatted all-in price, and `dealSummary`, or `'Seat selection cleared.'` when `null`. |
-| `clearAnnouncements()` | Both | Cancels any pending reset timer, resets duplicate tracking, and clears both messages. |
+| Helper                                                                            | Channel                               | Behavior                                                                                                                                   |
+| --------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `announce(message, politeness?)`                                                  | `'polite'` (default) or `'assertive'` | Trims text, clears channel on blank input, and briefly clears before restoring after 20ms if the exact same message is repeated.           |
+| `announceFilterResults({ matchingCount, totalAvailableCount, hasActiveFilters })` | `'polite'` / `'assertive'`            | Announces singular/plural matching seat counts politely, or announces a zero-match recovery prompt assertively when `matchingCount === 0`. |
+| `announceSeatSelection(seat \| null)`                                             | `'polite'`                            | Announces section, row, seat number, formatted all-in price, and `dealSummary`, or `'Seat selection cleared.'` when `null`.                |
+| `clearAnnouncements()`                                                            | Both                                  | Cancels any pending reset timer, resets duplicate tracking, and clears both messages.                                                      |
 
 ## Basic Usage
 
@@ -49,39 +49,39 @@ import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
 import type { EnrichedSeatListing } from '../../types/venue';
 
 export function SeatSelectionAnnouncer({
-    onSelect,
+	onSelect,
 }: {
-    onSelect: (seat: EnrichedSeatListing) => void;
+	onSelect: (seat: EnrichedSeatListing) => void;
 }) {
-    const {
-        politeMessage,
-        assertiveMessage,
-        announceSeatSelection,
-        announceFilterResults,
-    } = useLiveAnnouncement();
+	const {
+		politeMessage,
+		assertiveMessage,
+		announceSeatSelection,
+		announceFilterResults,
+	} = useLiveAnnouncement();
 
-    const handleSelectSeat = (seat: EnrichedSeatListing) => {
-        onSelect(seat);
-        announceSeatSelection(seat);
-    };
+	const handleSelectSeat = (seat: EnrichedSeatListing) => {
+		onSelect(seat);
+		announceSeatSelection(seat);
+	};
 
-    const handleNoMatches = (totalAvailableCount: number) => {
-        announceFilterResults({
-            matchingCount: 0,
-            totalAvailableCount,
-            hasActiveFilters: true,
-        });
-    };
+	const handleNoMatches = (totalAvailableCount: number) => {
+		announceFilterResults({
+			matchingCount: 0,
+			totalAvailableCount,
+			hasActiveFilters: true,
+		});
+	};
 
-    return (
-        <>
-            {/* Interactive controls call handleSelectSeat / handleNoMatches */}
-            <LiveRegion
-                politeMessage={politeMessage}
-                assertiveMessage={assertiveMessage}
-            />
-        </>
-    );
+	return (
+		<>
+			{/* Interactive controls call handleSelectSeat / handleNoMatches */}
+			<LiveRegion
+				politeMessage={politeMessage}
+				assertiveMessage={assertiveMessage}
+			/>
+		</>
+	);
 }
 ```
 
