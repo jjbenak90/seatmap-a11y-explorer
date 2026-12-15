@@ -1,0 +1,103 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as SeatDetailsPanelStories from './SeatDetailsPanel.stories';
+
+<Meta of={SeatDetailsPanelStories} />
+
+# SeatDetailsPanel
+
+`SeatDetailsPanel` renders a semantic `<aside>` landmark displaying the selected seat's section, row/seat location, Deal Score tier badge, sightline quality, accessibility/aisle feature badges, itemized integer-cent all-in price breakdown, and keyboard-accessible action buttons.
+
+<Canvas of={SeatDetailsPanelStories.DefaultInteractive} />
+
+## Accessibility & Semantic Structure
+
+- Wrapped in `<aside aria-label="Selected seat details">` (`role="complementary"` landmark) in both empty and populated states so screen-reader landmark navigation always finds it.
+- Heading hierarchy uses `<h2>` for the section name (or `Seat Details` when empty) and `<h3>` for `All-In Price Breakdown`.
+- Itemized pricing uses a semantic list (`<ul aria-label="All-in price breakdown">`) where each `<li>` exposes a single `sr-only` label+price string (e.g., `"Base ticket price: $155"`) while marking the visual two-column layout `aria-hidden="true"`, so screen readers announce each label and dollar amount together on a single stop.
+- All action buttons use native `<button type="button">` with `focus-visible:outline-blue-600` rings and support standard `Tab`, `Enter`, and `Space` activation.
+
+## Deal Tier & Feature Badges
+
+| Deal Tier | Badge Label | Tailwind Styling |
+| --- | --- | --- |
+| `great` | `Great Deal` | `border-green-700 bg-green-100 text-green-900` |
+| `good` | `Good Deal` | `border-teal-700 bg-teal-100 text-teal-900` |
+| `fair` | `Fair Price` | `border-amber-700 bg-amber-100 text-amber-900` |
+| `above-market` | `Above Median` | `border-orange-700 bg-orange-100 text-orange-900` |
+
+Feature badges display `Wheelchair Accessible` (`isAccessible`), `Aisle Seat` (`isAisle`), both when applicable, or `Standard Seating` when neither is true.
+
+## Props
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `selectedSeat` | `EnrichedSeatListing \| null` | Yes | — | Currently selected enriched seat listing, or `null` to render the empty-state prompt. |
+| `onClearSelection` | `() => void` | Yes | — | Fired when the user activates **Clear selection**. |
+| `onConfirmSeat` | `(seat: EnrichedSeatListing) => void` | No | — | Optional primary confirmation handler; when omitted, the **Select Seat** button is not rendered. |
+
+## Basic Usage
+
+```tsx
+import { useState } from 'react';
+import { SeatDetailsPanel } from './SeatDetailsPanel';
+import { LiveRegion } from '../LiveRegion/LiveRegion';
+import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
+import type { EnrichedSeatListing } from '../../types/venue';
+
+export function SelectedSeatSidebar({
+    selectedSeat,
+    onClear,
+}: {
+    selectedSeat: EnrichedSeatListing | null;
+    onClear: () => void;
+}) {
+    const [heldSeat, setHeldSeat] = useState<EnrichedSeatListing | null>(null);
+    const { politeMessage, assertiveMessage, announce, announceSeatSelection } =
+        useLiveAnnouncement();
+
+    const handleClear = () => {
+        setHeldSeat(null);
+        onClear();
+        announceSeatSelection(null);
+    };
+
+    const handleConfirm = (seat: EnrichedSeatListing) => {
+        setHeldSeat(seat);
+        announce(`Selected ${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}.`);
+    };
+
+    return (
+        <>
+            <SeatDetailsPanel
+                selectedSeat={heldSeat ?? selectedSeat}
+                onClearSelection={handleClear}
+                onConfirmSeat={handleConfirm}
+            />
+            <LiveRegion
+                politeMessage={politeMessage}
+                assertiveMessage={assertiveMessage}
+            />
+        </>
+    );
+}
+```
+
+## Stories
+
+### Empty State
+
+Renders guidance explaining how to select a seat via mouse or keyboard (`Enter` / `Space`).
+
+<Canvas of={SeatDetailsPanelStories.EmptyState} />
+
+### Above Market & Standard Seating
+
+Displays the `Above Median` badge and `Standard Seating` fallback badge when neither `isAccessible` nor `isAisle` is set.
+
+<Canvas of={SeatDetailsPanelStories.AboveMarketStandard} />
+
+### Read-Only Without Confirm Action
+
+Omits `onConfirmSeat`, showing only the **Clear selection** button.
+
+<Canvas of={SeatDetailsPanelStories.ReadOnlyWithoutConfirm} />
