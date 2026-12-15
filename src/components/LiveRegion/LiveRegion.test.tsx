@@ -48,17 +48,15 @@ describe('LiveRegion', () => {
             />
         );
 
-        const container = await screen.findByTestId('seatmap-live-region');
-        const politeRegion = await screen.findByTestId('seatmap-live-region-polite');
-        const assertiveRegion = await screen.findByTestId('seatmap-live-region-assertive');
+        const politeRegion = await screen.findByRole('status');
+        const assertiveRegion = await screen.findByRole('alert');
+        const container = politeRegion.parentElement;
 
         expect(container).toHaveAttribute('id', 'seatmap-live-region');
-        expect(politeRegion).toHaveAttribute('role', 'status');
         expect(politeRegion).toHaveAttribute('aria-live', 'polite');
         expect(politeRegion).toHaveAttribute('aria-atomic', 'true');
         expect(politeRegion).toHaveTextContent('18 available seats shown on map.');
 
-        expect(assertiveRegion).toHaveAttribute('role', 'alert');
         expect(assertiveRegion).toHaveAttribute('aria-live', 'assertive');
         expect(assertiveRegion).toHaveAttribute('aria-atomic', 'true');
         expect(assertiveRegion).toHaveTextContent('');
@@ -73,16 +71,23 @@ describe('LiveRegion', () => {
             />
         );
 
-        expect(await screen.findByTestId('custom-seat-announcer')).toHaveAttribute(
+        const politeRegion = await screen.findByRole('status');
+        const assertiveRegion = await screen.findByRole('alert');
+
+        expect(politeRegion.parentElement).toHaveAttribute(
             'id',
             'custom-seat-announcer'
         );
-        expect(
-            await screen.findByTestId('custom-seat-announcer-polite')
-        ).toHaveTextContent('Seat 4 selected');
-        expect(
-            await screen.findByTestId('custom-seat-announcer-assertive')
-        ).toHaveTextContent('No seats match filter');
+        expect(politeRegion).toHaveAttribute(
+            'data-testid',
+            'custom-seat-announcer-polite'
+        );
+        expect(politeRegion).toHaveTextContent('Seat 4 selected');
+        expect(assertiveRegion).toHaveAttribute(
+            'data-testid',
+            'custom-seat-announcer-assertive'
+        );
+        expect(assertiveRegion).toHaveTextContent('No seats match filter');
     });
 
     it('applies screen-reader-safe visually hidden styles without display:none or visibility:hidden', async () => {
@@ -93,11 +98,12 @@ describe('LiveRegion', () => {
             />
         );
 
-        for (const testId of [
-            'seatmap-live-region-polite',
-            'seatmap-live-region-assertive',
-        ]) {
-            const el = await screen.findByTestId(testId);
+        const regions = [
+            await screen.findByRole('status'),
+            await screen.findByRole('alert'),
+        ];
+
+        for (const el of regions) {
             expect(el).toHaveStyle({
                 position: 'absolute',
                 width: '1px',
@@ -118,8 +124,8 @@ describe('LiveRegion', () => {
             />
         );
 
-        const politeRegion = await screen.findByTestId('seatmap-live-region-polite');
-        const assertiveRegion = await screen.findByTestId('seatmap-live-region-assertive');
+        const politeRegion = await screen.findByRole('status');
+        const assertiveRegion = await screen.findByRole('alert');
 
         expect(politeRegion).toHaveTextContent(
             '4 matching available seats out of 40 total available.'
@@ -179,8 +185,8 @@ describe('LiveRegion', () => {
 
         render(<ConnectedHarness />);
 
-        const politeRegion = await screen.findByTestId('seatmap-live-region-polite');
-        const assertiveRegion = await screen.findByTestId('seatmap-live-region-assertive');
+        const politeRegion = await screen.findByRole('status');
+        const assertiveRegion = await screen.findByRole('alert');
         const selectBtn = await screen.findByRole('button', { name: 'Select Seat' });
         const emptyFilterBtn = await screen.findByRole('button', {
             name: 'Trigger Empty Filter',

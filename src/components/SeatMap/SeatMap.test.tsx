@@ -106,8 +106,9 @@ describe('SeatMap', () => {
             />
         );
 
-        const svg = await screen.findByTestId('seatmap-svg');
-        expect(svg).toHaveAttribute('role', 'application');
+        const svg = await screen.findByRole('application', {
+            name: /Interactive arena seating map/i,
+        });
         expect(svg).toHaveAttribute('aria-roledescription', 'seat map');
         expect(svg).toHaveAttribute('viewBox', '0 0 960 640');
         expect(await screen.findByText('STAGE')).toBeInTheDocument();
@@ -115,7 +116,11 @@ describe('SeatMap', () => {
         expect(await screen.findByText('Floor A (Center)')).toBeInTheDocument();
 
         for (const seat of seats) {
-            expect(await screen.findByTestId(`seat-node-${seat.id}`)).toBeInTheDocument();
+            expect(
+                await screen.findByRole('button', {
+                    name: new RegExp(`Row ${seat.row}, Seat ${seat.seatNumber}`, 'i'),
+                })
+            ).toBeInTheDocument();
         }
     });
 
@@ -130,10 +135,18 @@ describe('SeatMap', () => {
             />
         );
 
-        expect(await screen.findByTestId('seat-node-s-1-1')).toHaveAttribute('tabindex', '0');
-        expect(await screen.findByTestId('seat-node-s-1-2')).toHaveAttribute('tabindex', '-1');
-        expect(await screen.findByTestId('seat-node-s-1-3')).toHaveAttribute('tabindex', '-1');
-        expect(await screen.findByTestId('seat-node-s-2-1')).toHaveAttribute('tabindex', '-1');
+        expect(
+            await screen.findByRole('button', { name: /Row 1, Seat 1/i })
+        ).toHaveAttribute('tabindex', '0');
+        expect(
+            await screen.findByRole('button', { name: /Row 1, Seat 2/i })
+        ).toHaveAttribute('tabindex', '-1');
+        expect(
+            await screen.findByRole('button', { name: /Row 1, Seat 3/i })
+        ).toHaveAttribute('tabindex', '-1');
+        expect(
+            await screen.findByRole('button', { name: /Row 2, Seat 1/i })
+        ).toHaveAttribute('tabindex', '-1');
     });
 
     it('moves roving tabIndex and DOM focus across seats using ArrowRight, ArrowDown, End, and Home keys', async () => {
@@ -150,9 +163,9 @@ describe('SeatMap', () => {
             />
         );
 
-        const firstSeat = await screen.findByTestId('seat-node-s-1-1');
-        const secondSeat = await screen.findByTestId('seat-node-s-1-2');
-        const fourthSeat = await screen.findByTestId('seat-node-s-2-1');
+        const firstSeat = await screen.findByRole('button', { name: /Row 1, Seat 1/i });
+        const secondSeat = await screen.findByRole('button', { name: /Row 1, Seat 2/i });
+        const fourthSeat = await screen.findByRole('button', { name: /Row 2, Seat 1/i });
 
         expect(screen.queryByTestId('seat-focus-ring')).toBeNull();
 
@@ -215,8 +228,8 @@ describe('SeatMap', () => {
             />
         );
 
-        const secondSeat = await screen.findByTestId('seat-node-s-1-2');
-        const soldSeat = await screen.findByTestId('seat-node-s-1-3');
+        const secondSeat = await screen.findByRole('button', { name: /Row 1, Seat 2/i });
+        const soldSeat = await screen.findByRole('button', { name: /Row 1, Seat 3/i });
 
         expect(secondSeat).toHaveAttribute(
             'aria-label',
@@ -243,9 +256,9 @@ describe('SeatMap', () => {
             />
         );
 
-        const secondSeat = await screen.findByTestId('seat-node-s-1-2');
-        const fourthSeat = await screen.findByTestId('seat-node-s-2-1');
-        const soldSeat = await screen.findByTestId('seat-node-s-1-3');
+        const secondSeat = await screen.findByRole('button', { name: /Row 1, Seat 2/i });
+        const fourthSeat = await screen.findByRole('button', { name: /Row 2, Seat 1/i });
+        const soldSeat = await screen.findByRole('button', { name: /Row 1, Seat 3/i });
 
         await user.click(secondSeat);
         expect(onSelectSeat).toHaveBeenCalledTimes(1);
@@ -289,24 +302,32 @@ describe('SeatMap', () => {
         );
 
         // Accessible seat (s-1-2) renders a <rect> shape instead of <circle>
-        const accessibleGroup = await screen.findByTestId('seat-node-s-1-2');
+        const accessibleGroup = await screen.findByRole('button', {
+            name: /Row 1, Seat 2/i,
+        });
         expect(accessibleGroup.querySelector('rect')).not.toBeNull();
         expect(accessibleGroup.querySelector('circle')).toBeNull();
         expect(accessibleGroup).toHaveAttribute('data-seat-status', 'filtered-out');
 
         // Standard available seat (s-2-1) renders a <circle> shape
-        const standardGroup = await screen.findByTestId('seat-node-s-2-1');
+        const standardGroup = await screen.findByRole('button', {
+            name: /Row 2, Seat 1/i,
+        });
         expect(standardGroup.querySelector('circle')).not.toBeNull();
         expect(standardGroup.querySelector('rect')).toBeNull();
         expect(standardGroup).toHaveAttribute('data-seat-status', 'available');
 
         // Selected seat (s-1-1) displays checkmark glyph and aria-pressed="true"
-        const selectedGroup = await screen.findByTestId('seat-node-s-1-1');
+        const selectedGroup = await screen.findByRole('button', {
+            name: /Row 1, Seat 1/i,
+        });
         expect(selectedGroup).toHaveAttribute('aria-pressed', 'true');
         expect(selectedGroup.textContent).toContain('✓');
 
         // Sold seat (s-1-3) displays multiplication/X glyph and aria-disabled="true"
-        const soldGroup = await screen.findByTestId('seat-node-s-1-3');
+        const soldGroup = await screen.findByRole('button', {
+            name: /Row 1, Seat 3/i,
+        });
         expect(soldGroup).toHaveAttribute('aria-disabled', 'true');
         expect(soldGroup.textContent).toContain('×');
 
