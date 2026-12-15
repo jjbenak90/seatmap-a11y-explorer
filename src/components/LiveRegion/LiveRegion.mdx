@@ -18,7 +18,7 @@ import * as LiveRegionStories from './LiveRegion.stories';
 
 ## Why Visually Hidden (Not `display: none`)
 
-Screen readers ignore nodes styled with `display: none` or `visibility: hidden` because those properties remove elements from the accessibility tree. `LiveRegion` instead applies an sr-only inline style (`position: absolute`, `1px × 1px`, `overflow: hidden`, `clip: rect(0, 0, 0, 0)`, `white-space: nowrap`) so both channels stay invisible on screen while remaining mounted and observable by assistive technologies.
+Screen readers ignore nodes styled with `display: none` (`hidden`) or `visibility: hidden` (`invisible`) because those properties remove elements from the accessibility tree. `LiveRegion` instead uses Tailwind's `sr-only` utility class so both channels stay invisible on screen while remaining mounted and observable by assistive technologies.
 
 > **Mounting tip:** Render `<LiveRegion />` unconditionally in a stable parent (even when both messages are empty `""`). Assistive technologies only reliably announce changes to live regions that are already present in the DOM before text is injected.
 

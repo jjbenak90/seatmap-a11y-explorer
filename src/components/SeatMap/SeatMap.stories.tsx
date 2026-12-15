@@ -295,20 +295,8 @@ function InteractiveSeatMapWrapper({
         SAMPLE_SEATS.find((seat) => seat.id === selectedSeatId) ?? null;
 
     return (
-        <div style={{ maxWidth: '960px', margin: '0 auto', fontFamily: 'system-ui, sans-serif' }}>
-            <div
-                style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: '1rem',
-                    padding: '0.75rem 1rem',
-                    marginBottom: '0.75rem',
-                    backgroundColor: '#f1f5f9',
-                    borderRadius: '8px',
-                    fontSize: '0.875rem',
-                    color: '#0f172a',
-                }}
-            >
+        <div className="mx-auto max-w-[960px] font-sans">
+            <div className="mb-3 flex justify-between gap-4 rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-900">
                 <div>
                     <strong>Focused Seat:</strong>{' '}
                     {focusedSeat

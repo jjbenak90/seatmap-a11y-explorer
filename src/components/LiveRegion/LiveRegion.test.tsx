@@ -104,13 +104,8 @@ describe('LiveRegion', () => {
         ];
 
         for (const el of regions) {
-            expect(el).toHaveStyle({
-                position: 'absolute',
-                width: '1px',
-                height: '1px',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-            });
+            expect(el).toHaveClass('sr-only');
+            expect(el).not.toHaveClass('hidden', 'invisible');
             expect(el).not.toHaveStyle({ display: 'none' });
             expect(el).not.toHaveStyle({ visibility: 'hidden' });
         }

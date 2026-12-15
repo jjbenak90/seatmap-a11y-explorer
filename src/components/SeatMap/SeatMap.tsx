@@ -148,13 +148,7 @@ export function SeatMap({
                 width="100%"
                 height="auto"
                 data-testid="seatmap-svg"
-                style={{
-                    display: 'block',
-                    maxWidth: '100%',
-                    backgroundColor: '#f8fafc',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                }}
+                className="block max-w-full rounded-lg border border-slate-300 bg-slate-50"
             >
                 {/* Stage / Performance Deck Reference */}
                 <g aria-hidden="true">
@@ -262,10 +256,7 @@ export function SeatMap({
                                     );
                                 }}
                                 onKeyDown={(event) => handleSeatKeyDown(seat, event)}
-                                style={{
-                                    cursor: isAvailable ? 'pointer' : 'not-allowed',
-                                    outline: 'none',
-                                }}
+                                className={`${isAvailable ? 'cursor-pointer' : 'cursor-not-allowed'} outline-none`}
                             >
                                 {/* High-contrast visible focus ring (shown only while an available seat has DOM focus) */}
                                 {isDomFocused ? (
