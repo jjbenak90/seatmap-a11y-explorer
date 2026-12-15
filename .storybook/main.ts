@@ -1,4 +1,5 @@
 import type { StorybookConfig } from '@storybook/react-vite';
+import tailwindcss from '@tailwindcss/vite';
 import remarkGfm from 'remark-gfm';
 
 const config: StorybookConfig = {
@@ -18,6 +19,10 @@ const config: StorybookConfig = {
 	framework: {
 		name: '@storybook/react-vite',
 		options: {},
+	},
+	viteFinal(viteConfig) {
+		viteConfig.plugins = [...(viteConfig.plugins ?? []), tailwindcss()];
+		return viteConfig;
 	},
 };
 

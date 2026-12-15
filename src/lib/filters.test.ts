@@ -5,6 +5,7 @@ import { createPriceBreakdown, enrichListingsWithDealScores } from './dealScore'
 import {
     filterListings,
     getSeatStatus,
+    hasActiveFilters,
     matchesFilters,
     parseFiltersFromSearchParams,
     serializeFiltersToSearchParams,
@@ -156,6 +157,37 @@ describe('filters & URL serialization', () => {
         expect(getSeatStatus(affordableSeat, strictFilters)).toBe('available');
         expect(getSeatStatus(soldSeat, strictFilters)).toBe('sold');
         expect(getSeatStatus(expensiveSeat, strictFilters)).toBe('filtered-out');
+    });
+
+    it('detects whether any non-default filter criteria are active', () => {
+        expect(hasActiveFilters(DEFAULT_FILTER_STATE)).toBe(false);
+        expect(
+            hasActiveFilters({
+                ...DEFAULT_FILTER_STATE,
+                maxAllInDollars: FILTER_MAX_ALL_IN_DOLLARS,
+            })
+        ).toBe(true);
+        expect(
+            hasActiveFilters({
+                ...DEFAULT_FILTER_STATE,
+                minDealScore: FILTER_MIN_DEAL_SCORE,
+            })
+        ).toBe(true);
+        expect(
+            hasActiveFilters({ ...DEFAULT_FILTER_STATE, sectionIds: ['SEC-104'] })
+        ).toBe(true);
+        expect(
+            hasActiveFilters({ ...DEFAULT_FILTER_STATE, rows: ['A'] })
+        ).toBe(true);
+        expect(
+            hasActiveFilters({ ...DEFAULT_FILTER_STATE, accessibleOnly: true })
+        ).toBe(true);
+        expect(
+            hasActiveFilters({ ...DEFAULT_FILTER_STATE, aisleOnly: true })
+        ).toBe(true);
+        expect(
+            hasActiveFilters({ ...DEFAULT_FILTER_STATE, availableOnly: false })
+        ).toBe(true);
     });
 
     it('omits default values on serialization and restores defaults from empty params', () => {

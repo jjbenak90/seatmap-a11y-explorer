@@ -63,6 +63,18 @@ export function filterListings(
     return listings.filter((listing) => matchesFilters(listing, filters));
 }
 
+export function hasActiveFilters(filters: FilterState): boolean {
+    return (
+        filters.maxAllInDollars !== DEFAULT_FILTER_STATE.maxAllInDollars ||
+        filters.minDealScore > DEFAULT_FILTER_STATE.minDealScore ||
+        filters.sectionIds.length > 0 ||
+        filters.rows.length > 0 ||
+        filters.accessibleOnly !== DEFAULT_FILTER_STATE.accessibleOnly ||
+        filters.aisleOnly !== DEFAULT_FILTER_STATE.aisleOnly ||
+        filters.availableOnly !== DEFAULT_FILTER_STATE.availableOnly
+    );
+}
+
 /**
  * Serializes non-default filter values into URLSearchParams for shareable links.
  */
