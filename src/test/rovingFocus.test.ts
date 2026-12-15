@@ -316,16 +316,7 @@ describe('getNextFocusedSeatId', () => {
         ).toBe('r3-c2');
     });
 
-    it('stays on current seat when at an outer boundary in the requested direction', () => {
-        expect(
-            getNextFocusedSeatId({
-                seats: gridSeats,
-                filters: DEFAULT_FILTER_STATE,
-                currentSeatId: 'r1-c1',
-                key: 'ArrowLeft',
-            })
-        ).toBe('r1-c1');
-
+    it('stays on current seat at vertical boundaries and wraps horizontally across rows and ends', () => {
         expect(
             getNextFocusedSeatId({
                 seats: gridSeats,
@@ -340,21 +331,50 @@ describe('getNextFocusedSeatId', () => {
                 seats: gridSeats,
                 filters: DEFAULT_FILTER_STATE,
                 currentSeatId: 'r3-c3',
-                key: 'ArrowRight',
+                key: 'ArrowDown',
             })
         ).toBe('r3-c3');
+
+        // Row-to-row wrapping
+        expect(
+            getNextFocusedSeatId({
+                seats: gridSeats,
+                filters: DEFAULT_FILTER_STATE,
+                currentSeatId: 'r1-c3',
+                key: 'ArrowRight',
+            })
+        ).toBe('r2-c1');
 
         expect(
             getNextFocusedSeatId({
                 seats: gridSeats,
                 filters: DEFAULT_FILTER_STATE,
+                currentSeatId: 'r2-c1',
+                key: 'ArrowLeft',
+            })
+        ).toBe('r1-c3');
+
+        // Loop from last seat back to first, and first seat back to last
+        expect(
+            getNextFocusedSeatId({
+                seats: gridSeats,
+                filters: DEFAULT_FILTER_STATE,
                 currentSeatId: 'r3-c3',
-                key: 'ArrowDown',
+                key: 'ArrowRight',
+            })
+        ).toBe('r1-c1');
+
+        expect(
+            getNextFocusedSeatId({
+                seats: gridSeats,
+                filters: DEFAULT_FILTER_STATE,
+                currentSeatId: 'r1-c1',
+                key: 'ArrowLeft',
             })
         ).toBe('r3-c3');
     });
 
-    it('respects sameRowMaxDeltaY for horizontal ArrowLeft and ArrowRight movement', () => {
+    it('respects sameRowMaxDeltaY before wrapping to the next row on horizontal movement', () => {
         const angledSeats = [
             makeSeat({
                 id: 'left-flat',
@@ -367,12 +387,18 @@ describe('getNextFocusedSeatId', () => {
                 y: ANGLED_ROW_COORDS.flatY,
             }),
             makeSeat({
+                id: 'next-row-left',
+                x: ANGLED_ROW_COORDS.leftX,
+                y: ANGLED_ROW_COORDS.driftedY,
+            }),
+            makeSeat({
                 id: 'right-drifted',
                 x: ANGLED_ROW_COORDS.rightX,
                 y: ANGLED_ROW_COORDS.driftedY,
             }),
         ];
 
+        // With default sameRowMaxDeltaY, right-drifted is too far vertically so ArrowRight wraps to next-row-left
         expect(
             getNextFocusedSeatId({
                 seats: angledSeats,
@@ -380,8 +406,9 @@ describe('getNextFocusedSeatId', () => {
                 currentSeatId: 'center',
                 key: 'ArrowRight',
             })
-        ).toBe('center');
+        ).toBe('next-row-left');
 
+        // With relaxed sameRowMaxDeltaY, right-drifted is matched on the same row
         expect(
             getNextFocusedSeatId({
                 seats: angledSeats,

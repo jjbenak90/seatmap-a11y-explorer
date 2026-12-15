@@ -124,7 +124,7 @@ function pickDirectionalCandidate(
         // and moving left/right favors seats on the same row y.
         const score =
             direction === 'left' || direction === 'right'
-                ?dx + dy * DIRECTIONAL_SCORING_WEIGHTS.horizontalCrossAxis
+                ? dx + dy * DIRECTIONAL_SCORING_WEIGHTS.horizontalCrossAxis
                 : dy * DIRECTIONAL_SCORING_WEIGHTS.verticalPrimaryAxis + dx;
 
         if (score < bestScore) {
@@ -155,6 +155,22 @@ function findClosestReachableSeat(
     }
 
     return closest;
+}
+
+function findWrappedHorizontalSeat(
+    reachable: EnrichedSeatListing[],
+    currentSeatId: string,
+    key: 'ArrowLeft' | 'ArrowRight'
+): EnrichedSeatListing | null {
+    const currentIndex = reachable.findIndex((seat) => seat.id === currentSeatId);
+    if (currentIndex === -1) {
+        return null;
+    }
+
+    const offset = key === 'ArrowRight' ? 1 : -1;
+    const wrappedIndex =
+        (currentIndex + offset + reachable.length) % reachable.length;
+    return reachable[wrappedIndex];
 }
 
 /**
@@ -213,6 +229,17 @@ export function getNextFocusedSeatId({
 
     if (nextSeat) {
         return nextSeat.id;
+    }
+
+    if (reachableCurrent && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+        const wrappedSeat = findWrappedHorizontalSeat(
+            reachable,
+            reachableCurrent.id,
+            key
+        );
+        if (wrappedSeat) {
+            return wrappedSeat.id;
+        }
     }
 
     // Stay put only if currentSeat is itself still reachable; otherwise snap

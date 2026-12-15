@@ -1,4 +1,5 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveRegion } from './LiveRegion';
 import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
@@ -39,7 +40,7 @@ describe('LiveRegion', () => {
         vi.useRealTimers();
     });
 
-    it('renders container, polite status region, and assertive alert region with default id', () => {
+    it('renders container, polite status region, and assertive alert region with default id', async () => {
         render(
             <LiveRegion
                 politeMessage="18 available seats shown on map."
@@ -47,9 +48,9 @@ describe('LiveRegion', () => {
             />
         );
 
-        const container = screen.getByTestId('seatmap-live-region');
-        const politeRegion = screen.getByTestId('seatmap-live-region-polite');
-        const assertiveRegion = screen.getByTestId('seatmap-live-region-assertive');
+        const container = await screen.findByTestId('seatmap-live-region');
+        const politeRegion = await screen.findByTestId('seatmap-live-region-polite');
+        const assertiveRegion = await screen.findByTestId('seatmap-live-region-assertive');
 
         expect(container).toHaveAttribute('id', 'seatmap-live-region');
         expect(politeRegion).toHaveAttribute('role', 'status');
@@ -63,7 +64,7 @@ describe('LiveRegion', () => {
         expect(assertiveRegion).toHaveTextContent('');
     });
 
-    it('supports a custom id across container and child regions', () => {
+    it('supports a custom id across container and child regions', async () => {
         render(
             <LiveRegion
                 id="custom-seat-announcer"
@@ -72,19 +73,19 @@ describe('LiveRegion', () => {
             />
         );
 
-        expect(screen.getByTestId('custom-seat-announcer')).toHaveAttribute(
+        expect(await screen.findByTestId('custom-seat-announcer')).toHaveAttribute(
             'id',
             'custom-seat-announcer'
         );
         expect(
-            screen.getByTestId('custom-seat-announcer-polite')
+            await screen.findByTestId('custom-seat-announcer-polite')
         ).toHaveTextContent('Seat 4 selected');
         expect(
-            screen.getByTestId('custom-seat-announcer-assertive')
+            await screen.findByTestId('custom-seat-announcer-assertive')
         ).toHaveTextContent('No seats match filter');
     });
 
-    it('applies screen-reader-safe visually hidden styles without display:none or visibility:hidden', () => {
+    it('applies screen-reader-safe visually hidden styles without display:none or visibility:hidden', async () => {
         render(
             <LiveRegion
                 politeMessage="Polite text"
@@ -96,7 +97,7 @@ describe('LiveRegion', () => {
             'seatmap-live-region-polite',
             'seatmap-live-region-assertive',
         ]) {
-            const el = screen.getByTestId(testId);
+            const el = await screen.findByTestId(testId);
             expect(el).toHaveStyle({
                 position: 'absolute',
                 width: '1px',
@@ -109,7 +110,7 @@ describe('LiveRegion', () => {
         }
     });
 
-    it('updates live region text dynamically on rerender and clears when messages become empty', () => {
+    it('updates live region text dynamically on rerender and clears when messages become empty', async () => {
         const { rerender } = render(
             <LiveRegion
                 politeMessage="4 matching available seats out of 40 total available."
@@ -117,8 +118,8 @@ describe('LiveRegion', () => {
             />
         );
 
-        const politeRegion = screen.getByTestId('seatmap-live-region-polite');
-        const assertiveRegion = screen.getByTestId('seatmap-live-region-assertive');
+        const politeRegion = await screen.findByTestId('seatmap-live-region-polite');
+        const assertiveRegion = await screen.findByTestId('seatmap-live-region-assertive');
 
         expect(politeRegion).toHaveTextContent(
             '4 matching available seats out of 40 total available.'
@@ -138,7 +139,11 @@ describe('LiveRegion', () => {
         );
     });
 
-    it('integrates with useLiveAnnouncement for seat selections, filter counts, and duplicate re-announcements', () => {
+    it('integrates with useLiveAnnouncement for seat selections, filter counts, and duplicate re-announcements', async () => {
+        const user = userEvent.setup({
+            advanceTimers: vi.advanceTimersByTime.bind(vi),
+        });
+
         function ConnectedHarness() {
             const { politeMessage, assertiveMessage, announceSeatSelection, announceFilterResults } =
                 useLiveAnnouncement();
@@ -174,24 +179,20 @@ describe('LiveRegion', () => {
 
         render(<ConnectedHarness />);
 
-        const politeRegion = screen.getByTestId('seatmap-live-region-polite');
-        const assertiveRegion = screen.getByTestId('seatmap-live-region-assertive');
-        const selectBtn = screen.getByRole('button', { name: 'Select Seat' });
-        const emptyFilterBtn = screen.getByRole('button', {
+        const politeRegion = await screen.findByTestId('seatmap-live-region-polite');
+        const assertiveRegion = await screen.findByTestId('seatmap-live-region-assertive');
+        const selectBtn = await screen.findByRole('button', { name: 'Select Seat' });
+        const emptyFilterBtn = await screen.findByRole('button', {
             name: 'Trigger Empty Filter',
         });
 
-        act(() => {
-            selectBtn.click();
-        });
+        await user.click(selectBtn);
         expect(politeRegion).toHaveTextContent(
             'Lower Bowl 104 (West), Row 3, Seat 4, $158.40 all-in. Deal Score 9.1/10 — 24% below section median (aisle seat).'
         );
 
         // Repeating exact same seat selection clears briefly then restores at 20ms
-        act(() => {
-            selectBtn.click();
-        });
+        await user.click(selectBtn);
         expect(politeRegion).toHaveTextContent('');
 
         act(() => {
@@ -201,9 +202,7 @@ describe('LiveRegion', () => {
             'Lower Bowl 104 (West), Row 3, Seat 4, $158.40 all-in. Deal Score 9.1/10 — 24% below section median (aisle seat).'
         );
 
-        act(() => {
-            emptyFilterBtn.click();
-        });
+        await user.click(emptyFilterBtn);
         expect(assertiveRegion).toHaveTextContent(
             'No available seats match the current filters. Adjust filters or reset to view all seats.'
         );
