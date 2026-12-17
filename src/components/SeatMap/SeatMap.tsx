@@ -145,10 +145,8 @@ export function SeatMap({
 				aria-roledescription="seat map"
 				aria-label={ariaLabel}
 				viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
-				width="100%"
-				height="auto"
 				data-testid="seatmap-svg"
-				className="block max-w-full rounded-lg border border-slate-300 bg-slate-50"
+				className="block h-auto w-full rounded-lg border border-slate-300 bg-slate-50"
 			>
 				{/* Stage / Performance Deck Reference */}
 				<g aria-hidden="true">

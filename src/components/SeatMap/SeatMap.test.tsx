@@ -111,6 +111,8 @@ describe('SeatMap', () => {
 		});
 		expect(svg).toHaveAttribute('aria-roledescription', 'seat map');
 		expect(svg).toHaveAttribute('viewBox', '0 0 960 640');
+		expect(svg).not.toHaveAttribute('height');
+		expect(svg).toHaveClass('h-auto', 'w-full');
 		expect(await screen.findByText('STAGE')).toBeInTheDocument();
 		expect(
 			await screen.findByTestId('section-layer-SEC-FLR-A')
