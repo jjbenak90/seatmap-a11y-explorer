@@ -92,6 +92,11 @@ const VERTICAL_CHOICE_COORDS = {
 
 const BUDGET_MAX_ALL_IN_DOLLARS = 120;
 
+const ACTIVE_SUBSET_FILTERS = {
+	maxAllInDollars: 250,
+	minDealScore: 7.5,
+} as const;
+
 const RECOVERY_COORDS = {
 	cheapLeftX: 60,
 	filteredCenterX: 100,
@@ -619,5 +624,94 @@ describe('getNextFocusedSeatId', () => {
 
 		expect(movedRight).toBeTruthy();
 		expect(movedRight).not.toBe(firstAvailable.id);
+	});
+
+	it('traverses all 52 available MOCK_ARENA_EVENT seats in order and wraps cleanly at row edges and list ends', () => {
+		const enriched = enrichListingsWithDealScores(
+			MOCK_ARENA_EVENT.listings
+		);
+		const orderedAvailable = sortSeatsInReadingOrder(
+			enriched.filter((seat) => seat.isAvailable)
+		);
+		const expectedForwardIds = orderedAvailable.map((seat) => seat.id);
+
+		// Forward ArrowRight walk visits every available seat once and loops last -> first
+		const visitedForward: string[] = [];
+		let currentId: string | null = expectedForwardIds[0];
+		for (let i = 0; i < expectedForwardIds.length; i++) {
+			visitedForward.push(currentId!);
+			currentId = getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: currentId,
+				key: 'ArrowRight',
+			});
+		}
+		expect(visitedForward).toEqual(expectedForwardIds);
+		expect(currentId).toBe(expectedForwardIds[0]);
+
+		// Specific cross-section row wraps
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: 'SEC-112-1-3',
+				key: 'ArrowRight',
+			})
+		).toBe('SEC-104-2-1');
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: 'SEC-104-2-1',
+				key: 'ArrowLeft',
+			})
+		).toBe('SEC-112-1-3');
+
+		// Backward ArrowLeft walk wraps first -> last and visits every seat in exact reverse order
+		const visitedBackward: string[] = [];
+		let reverseId: string | null = expectedForwardIds[0];
+		for (let i = 0; i < expectedForwardIds.length; i++) {
+			reverseId = getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: reverseId,
+				key: 'ArrowLeft',
+			});
+			visitedBackward.push(reverseId!);
+		}
+		expect(visitedBackward).toEqual([...expectedForwardIds].reverse());
+	});
+
+	it('wraps ArrowLeft and ArrowRight cleanly across a filtered subset of available seats', () => {
+		const enriched = enrichListingsWithDealScores(
+			MOCK_ARENA_EVENT.listings
+		);
+		const activeFilters: FilterState = {
+			...DEFAULT_FILTER_STATE,
+			maxAllInDollars: ACTIVE_SUBSET_FILTERS.maxAllInDollars,
+			minDealScore: ACTIVE_SUBSET_FILTERS.minDealScore,
+			sectionIds: ['SEC-104'],
+			aisleOnly: true,
+		};
+
+		// Only SEC-104-3-1 and SEC-104-3-4 match these filters
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: activeFilters,
+				currentSeatId: 'SEC-104-3-4',
+				key: 'ArrowRight',
+			})
+		).toBe('SEC-104-3-1');
+
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: activeFilters,
+				currentSeatId: 'SEC-104-3-1',
+				key: 'ArrowLeft',
+			})
+		).toBe('SEC-104-3-4');
 	});
 });

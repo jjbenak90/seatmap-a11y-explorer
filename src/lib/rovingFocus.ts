@@ -31,6 +31,7 @@ export interface RovingFocusOptions {
 
 const DEFAULT_SAME_ROW_MAX_DELTA_Y = 24;
 const COORDINATE_JITTER_TOLERANCE = 2;
+const ROW_BAND_TOLERANCE = 12;
 
 const DIRECTIONAL_SCORING_WEIGHTS = {
 	horizontalCrossAxis: 4,
@@ -64,21 +65,49 @@ function getReachableSeats(
 }
 
 /**
- * Sorts seats into a deterministic reading order: top-to-bottom (y),
- * then left-to-right (x), breaking ties by seat ID.
+ * Sorts seats into a deterministic reading order: groups seats into horizontal
+ * row bands (within ROW_BAND_TOLERANCE SVG units so slight cross-section vertical
+ * offsets stay on the same visual row), then sorts each band left-to-right by x,
+ * breaking coordinate ties by seat ID.
  */
 export function sortSeatsInReadingOrder(
 	seats: EnrichedSeatListing[]
 ): EnrichedSeatListing[] {
-	return [...seats].sort((a, b) => {
+	if (seats.length <= 1) {
+		return [...seats];
+	}
+
+	const byY = [...seats].sort((a, b) => {
 		const dy = a.coordinates.y - b.coordinates.y;
-		if (Math.abs(dy) > COORDINATE_JITTER_TOLERANCE) return dy;
-
+		if (dy !== 0) return dy;
 		const dx = a.coordinates.x - b.coordinates.x;
-		if (Math.abs(dx) > COORDINATE_JITTER_TOLERANCE) return dx;
-
+		if (dx !== 0) return dx;
 		return a.id.localeCompare(b.id);
 	});
+
+	const bands: EnrichedSeatListing[][] = [];
+	let currentBand: EnrichedSeatListing[] = [byY[0]];
+	let bandAnchorY = byY[0].coordinates.y;
+
+	for (let i = 1; i < byY.length; i++) {
+		const seat = byY[i];
+		if (seat.coordinates.y - bandAnchorY <= ROW_BAND_TOLERANCE) {
+			currentBand.push(seat);
+		} else {
+			bands.push(currentBand);
+			currentBand = [seat];
+			bandAnchorY = seat.coordinates.y;
+		}
+	}
+	bands.push(currentBand);
+
+	return bands.flatMap((band) =>
+		band.sort((a, b) => {
+			const dx = a.coordinates.x - b.coordinates.x;
+			if (Math.abs(dx) > COORDINATE_JITTER_TOLERANCE) return dx;
+			return a.id.localeCompare(b.id);
+		})
+	);
 }
 
 /**
