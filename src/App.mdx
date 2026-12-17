@@ -1,0 +1,44 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as AppStories from './App.stories';
+
+<Meta of={AppStories} />
+
+# SeatMapExplorer (`App`)
+
+`App` assembles the complete interactive venue seat-map shell for `seatmap-a11y-explorer`, coordinating `FilterBar`, `SeatMap`, `SeatDetailsPanel`, and `LiveRegion` around shared filter criteria, seat selection, seat confirmation, and screen-reader announcements.
+
+<Canvas of={AppStories.Default} />
+
+## Architecture & Coordinated State
+
+- **Single source of deal scores:** Enriches `event.listings` once via `enrichListingsWithDealScores` and derives `totalAvailableCount`, `matchingSeats`, and `selectedSeat` with `useMemo`.
+- **Full event `viewBox` framing:** Passes `event.viewBox.width` and `event.viewBox.height` (`1000` × `720` on `MOCK_ARENA_EVENT`) into `SeatMap` so all sections and lower-bowl rows render without clipping.
+- **Filter & selection synchronization:** Tightening filters clears `selectedSeatId` and `confirmedSeat` automatically whenever the previously selected seat is no longer in `matchingSeats`.
+- **Duplicate-free live announcements:** `FilterBar` renders its own `role="status"` match summary, so `App` routes zero-match filter states to the assertive `LiveRegion` channel and clears stale announcements when matches exist.
+- **Seat confirmation & clearing:** Confirming a seat in `SeatDetailsPanel` shows a `role="status"` confirmation banner and announces the confirmation politely; clearing selection resets the panel, banner, and selection state and announces `'Seat selection cleared.'`.
+
+## Props
+
+| Prop                    | Type             | Required | Default                | Description                                                         |
+| ----------------------- | ---------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
+| `event`                 | `VenueEvent`     | No       | `MOCK_ARENA_EVENT`     | Event metadata, `viewBox`, section polygons, and raw seat listings. |
+| `initialFilters`        | `FilterState`    | No       | `DEFAULT_FILTER_STATE` | Initial filter state applied when mounting `App`.                   |
+| `initialSelectedSeatId` | `string \| null` | No       | `null`                 | Optional seat ID preselected on initial render.                     |
+
+## Basic Usage
+
+```tsx
+import { App } from './App';
+import { MOCK_ARENA_EVENT } from './data/mockVenueEvents';
+import { DEFAULT_FILTER_STATE } from './types/venue';
+
+export function StandaloneSeatMapView() {
+	return (
+		<App
+			event="{MOCK_ARENA_EVENT}"
+			initialFilters="{DEFAULT_FILTER_STATE}"
+			initialSelectedSeatId="{null}"
+		/>
+	);
+}
+```
