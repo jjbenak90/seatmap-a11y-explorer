@@ -53,13 +53,13 @@ describe('LiveRegion', () => {
 		const container = politeRegion.parentElement;
 
 		expect(container).toHaveAttribute('id', 'seatmap-live-region');
-		expect(politeRegion).toHaveAttribute('aria-live', 'polite');
+		expect(politeRegion).not.toHaveAttribute('aria-live');
 		expect(politeRegion).toHaveAttribute('aria-atomic', 'true');
 		expect(politeRegion).toHaveTextContent(
 			'18 available seats shown on map.'
 		);
 
-		expect(assertiveRegion).toHaveAttribute('aria-live', 'assertive');
+		expect(assertiveRegion).not.toHaveAttribute('aria-live');
 		expect(assertiveRegion).toHaveAttribute('aria-atomic', 'true');
 		expect(assertiveRegion).toHaveTextContent('');
 	});

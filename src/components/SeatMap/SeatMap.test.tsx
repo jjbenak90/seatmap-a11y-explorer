@@ -231,13 +231,29 @@ describe('SeatMap', () => {
 		expect(screen.queryByTestId('seat-focus-ring')).toBeNull();
 	});
 
-	it('builds accurate aria-labels reflecting section, row, seat, status, selection, price, deal, and features', async () => {
-		const selectedLabel = buildSeatAriaLabel(seats[0], 'available', true);
-		expect(selectedLabel).toBe(
-			'Floor A (Center), Row 1, Seat 1, Available, Selected, $182 all-in, Great deal (9.2 out of 10), Aisle seat.'
+	it('builds accurate aria-labels reflecting section, row, seat, status, price, deal, and features without mutating on selection', async () => {
+		const seatLabel = buildSeatAriaLabel(seats[0], 'available');
+		expect(seatLabel).toBe(
+			'Floor A (Center), Row 1, Seat 1, Available, $182 all-in, Great deal (9.2 out of 10), Aisle seat.'
 		);
 
-		render(
+		const { rerender } = render(
+			<SeatMap
+				sections={sections}
+				seats={seats}
+				filters={DEFAULT_FILTER_STATE}
+				selectedSeatId={null}
+				onSelectSeat={vi.fn()}
+			/>
+		);
+
+		const secondSeat = await screen.findByRole('button', {
+			name: /Row 1, Seat 2/i,
+		});
+		const initialLabel = secondSeat.getAttribute('aria-label');
+		expect(secondSeat).toHaveAttribute('aria-pressed', 'false');
+
+		rerender(
 			<SeatMap
 				sections={sections}
 				seats={seats}
@@ -247,13 +263,11 @@ describe('SeatMap', () => {
 			/>
 		);
 
-		const secondSeat = await screen.findByRole('button', {
-			name: /Row 1, Seat 2/i,
-		});
 		const soldSeat = await screen.findByRole('button', {
 			name: /Row 1, Seat 3/i,
 		});
 
+		expect(secondSeat).toHaveAttribute('aria-label', initialLabel);
 		expect(secondSeat).toHaveAttribute(
 			'aria-label',
 			expect.stringContaining('Wheelchair accessible')
@@ -371,5 +385,28 @@ describe('SeatMap', () => {
 		expect(
 			container.querySelectorAll('svg [aria-hidden="true"]').length
 		).toBeGreaterThan(0);
+	});
+
+	it('renders seat nodes in visual reading order even when input listings are unordered', async () => {
+		const reversedSeats = [...seats].reverse();
+		render(
+			<SeatMap
+				sections={sections}
+				seats={reversedSeats}
+				filters={DEFAULT_FILTER_STATE}
+				selectedSeatId={null}
+				onSelectSeat={vi.fn()}
+			/>
+		);
+
+		const renderedButtons = await screen.findAllByRole('button');
+		expect(
+			renderedButtons.map((el) => el.getAttribute('data-testid'))
+		).toEqual([
+			'seat-node-s-1-1',
+			'seat-node-s-1-2',
+			'seat-node-s-1-3',
+			'seat-node-s-2-1',
+		]);
 	});
 });

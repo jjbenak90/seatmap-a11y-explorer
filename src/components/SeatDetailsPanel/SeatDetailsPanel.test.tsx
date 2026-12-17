@@ -236,10 +236,9 @@ describe('SeatDetailsPanel', () => {
 			})
 		).toBeInTheDocument();
 
-		const priceList = await screen.findByRole('list', {
-			name: 'All-in price breakdown',
-		});
+		const priceList = await screen.findByRole('list');
 		expect(priceList).toBeInTheDocument();
+		expect(priceList).not.toHaveAttribute('aria-label');
 
 		const items = await screen.findAllByRole('listitem');
 		expect(

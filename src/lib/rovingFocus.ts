@@ -138,9 +138,9 @@ function pickDirectionalCandidate(
 					Math.abs(dy) <= sameRowMaxDeltaY
 				);
 			case 'up':
-				return dy < -COORDINATE_JITTER_TOLERANCE;
+				return dy < -ROW_BAND_TOLERANCE;
 			case 'down':
-				return dy > COORDINATE_JITTER_TOLERANCE;
+				return dy > ROW_BAND_TOLERANCE;
 		}
 	});
 

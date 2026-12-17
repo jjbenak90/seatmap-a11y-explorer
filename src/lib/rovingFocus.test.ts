@@ -714,4 +714,47 @@ describe('getNextFocusedSeatId', () => {
 			})
 		).toBe('SEC-104-3-4');
 	});
+
+	it('moves ArrowDown from Floor A Row C straight to Upper Center 208 Row A instead of jumping sideways to Lower Bowl Row 3', () => {
+		const enriched = enrichListingsWithDealScores(
+			MOCK_ARENA_EVENT.listings
+		);
+
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: 'SEC-FLR-A-C-1',
+				key: 'ArrowDown',
+			})
+		).toBe('SEC-208-A-2');
+
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: 'SEC-FLR-A-C-3',
+				key: 'ArrowDown',
+			})
+		).toBe('SEC-208-A-3');
+
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: 'SEC-FLR-A-C-6',
+				key: 'ArrowDown',
+			})
+		).toBe('SEC-208-A-5');
+
+		// ArrowUp from Lower Bowl 104 Row 3 goes up to Row 2, not sideways into Floor A Row C
+		expect(
+			getNextFocusedSeatId({
+				seats: enriched,
+				filters: DEFAULT_FILTER_STATE,
+				currentSeatId: 'SEC-104-3-4',
+				key: 'ArrowUp',
+			})
+		).toBe('SEC-104-2-4');
+	});
 });

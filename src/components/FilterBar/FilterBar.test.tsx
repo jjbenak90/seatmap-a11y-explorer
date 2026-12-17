@@ -95,9 +95,14 @@ describe('FilterBar', () => {
 		).toBeInTheDocument();
 
 		const slider = await screen.findByRole('slider', {
-			name: /Max all-in price: No cap — Includes base ticket price, service fee, and facility charge\./i,
+			name: /Max all-in price — Includes base ticket price, service fee, and facility charge\./i,
 		});
 		expect(slider).toBeInTheDocument();
+		// Keep the sr-only hint off the <label> so screen readers don't read it twice (label + slider)
+		const priceLabel = slider.previousElementSibling;
+		expect(priceLabel?.textContent).not.toMatch(
+			/Includes base ticket price/i
+		);
 		expect(
 			await screen.findByRole('combobox', { name: 'Minimum deal rating' })
 		).toBeInTheDocument();
@@ -220,8 +225,9 @@ describe('FilterBar', () => {
 		});
 
 		const slider = (await screen.findByRole('slider', {
-			name: /Max all-in price: No cap/i,
+			name: /Max all-in price/i,
 		})) as HTMLInputElement;
+		expect(await screen.findByText('No cap')).toBeInTheDocument();
 
 		expect(slider).toHaveAttribute('min', String(PRICE_CONFIG.defaultMin));
 		expect(slider).toHaveAttribute(
@@ -258,11 +264,16 @@ describe('FilterBar', () => {
 		);
 
 		const cappedSlider = await screen.findByRole('slider', {
-			name: new RegExp(
-				`Max all-in price: \\$${PRICE_CONFIG.sampleCap}`,
-				'i'
-			),
+			name: /Max all-in price/i,
 		});
+		expect(
+			await screen.findByText(`$${PRICE_CONFIG.sampleCap}`)
+		).toBeInTheDocument();
+		// aria-label stays static while sliding so screen readers don't repeat the hint on every step
+		expect(cappedSlider).toHaveAttribute(
+			'aria-label',
+			'Max all-in price — Includes base ticket price, service fee, and facility charge.'
+		);
 		expect(cappedSlider).toHaveValue(String(PRICE_CONFIG.sampleCap));
 		expect(cappedSlider).toHaveAttribute(
 			'aria-valuetext',

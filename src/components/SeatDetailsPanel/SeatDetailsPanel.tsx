@@ -152,12 +152,11 @@ export function SeatDetailsPanel({
 					All-In Price Breakdown
 				</h3>
 				<ul
-					aria-label="All-in price breakdown"
 					data-testid="seat-price-breakdown"
 					className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm"
 				>
 					<li className="relative flex items-center justify-between gap-4">
-						<span className="sr-only">
+						<span role="none" className="sr-only">
 							{`Base ticket price: ${formatCentsToDollars(basePriceCents)}`}
 						</span>
 						<span aria-hidden="true" className="text-slate-700">
@@ -173,7 +172,7 @@ export function SeatDetailsPanel({
 					</li>
 
 					<li className="relative flex items-center justify-between gap-4">
-						<span className="sr-only">
+						<span role="none" className="sr-only">
 							{`Fees & charges: ${formatCentsToDollars(feesCents)}`}
 						</span>
 						<span aria-hidden="true" className="text-slate-700">
@@ -189,7 +188,7 @@ export function SeatDetailsPanel({
 					</li>
 
 					<li className="relative flex items-center justify-between gap-4 border-t border-slate-300 pt-2 text-base font-bold">
-						<span className="sr-only">
+						<span role="none" className="sr-only">
 							{`Total all-in price: ${formatCentsToDollars(allInPriceCents)}`}
 						</span>
 						<span aria-hidden="true">Total all-in price</span>

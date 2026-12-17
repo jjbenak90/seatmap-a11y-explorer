@@ -16,7 +16,6 @@ export function LiveRegion({
 		<div id={id} data-testid={id}>
 			<div
 				role="status"
-				aria-live="polite"
 				aria-atomic="true"
 				className="sr-only"
 				data-testid={`${id}-polite`}
@@ -25,7 +24,6 @@ export function LiveRegion({
 			</div>
 			<div
 				role="alert"
-				aria-live="assertive"
 				aria-atomic="true"
 				className="sr-only"
 				data-testid={`${id}-assertive`}

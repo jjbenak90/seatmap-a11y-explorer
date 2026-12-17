@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSeatMapNavigation } from '../../hooks/useSeatMapNavigation';
 import { formatCentsToDollars } from '../../lib/dealScore';
 import { getSeatStatus } from '../../lib/filters';
+import { sortSeatsInReadingOrder } from '../../lib/rovingFocus';
 import type {
 	DealTier,
 	EnrichedSeatListing,
@@ -45,8 +46,7 @@ const STATUS_LABEL: Record<SeatStatus, string> = {
 
 export function buildSeatAriaLabel(
 	seat: EnrichedSeatListing,
-	status: SeatStatus,
-	isSelected: boolean
+	status: SeatStatus
 ): string {
 	const allInPrice = formatCentsToDollars(seat.pricing.allInPriceCents);
 	const attributes: string[] = [];
@@ -61,11 +61,10 @@ export function buildSeatAriaLabel(
 	const parts = [
 		`${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}`,
 		STATUS_LABEL[status],
-		isSelected ? 'Selected' : null,
 		`${allInPrice} all-in`,
 		`${DEAL_TIER_LABEL[seat.dealTier]} (${seat.dealScore.toFixed(1)} out of 10)`,
 		...attributes,
-	].filter(Boolean);
+	];
 
 	return `${parts.join(', ')}.`;
 }
@@ -126,13 +125,15 @@ export function SeatMap({
 		selectableOnly: true,
 	});
 
+	const orderedSeats = useMemo(() => sortSeatsInReadingOrder(seats), [seats]);
+
 	const seatStatuses = useMemo(() => {
 		const map = new Map<string, SeatStatus>();
-		for (const seat of seats) {
+		for (const seat of orderedSeats) {
 			map.set(seat.id, getSeatStatus(seat, filters));
 		}
 		return map;
-	}, [seats, filters]);
+	}, [orderedSeats, filters]);
 
 	return (
 		<div
@@ -202,19 +203,15 @@ export function SeatMap({
 					))}
 				</g>
 
-				{/* Interactive Seat Nodes */}
+				{/* Interactive Seat Nodes (rendered in reading order to match roving focus) */}
 				<g>
-					{seats.map((seat) => {
+					{orderedSeats.map((seat) => {
 						const status = seatStatuses.get(seat.id) ?? 'available';
 						const isAvailable = status === 'available';
 						const isSelected = selectedSeatId === seat.id;
 						const isDomFocused = focusedSeatId === seat.id;
 						const tabIndex = getSeatTabIndex(seat.id);
-						const seatLabel = buildSeatAriaLabel(
-							seat,
-							status,
-							isSelected
-						);
+						const seatLabel = buildSeatAriaLabel(seat, status);
 						const fill = getSeatFill(
 							status,
 							seat.dealTier,

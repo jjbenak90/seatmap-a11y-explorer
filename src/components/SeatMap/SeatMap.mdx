@@ -25,8 +25,8 @@ Only the active reachable seat holds `tabIndex="0"` while all other seats hold `
 
 - The `<svg>` uses `role="application"` with `aria-roledescription="seat map"` and a descriptive `aria-label` summarizing keyboard instructions so screen readers (Narrator, NVDA, JAWS) pass arrow keys directly to the widget instead of intercepting them in browse/scan mode.
 - Decorative layers (stage reference, section polygons, section labels, and status glyphs) are marked `aria-hidden="true"`.
-- Each interactive seat `<g>` exposes `role="button"`, `aria-pressed` (selection state), `aria-disabled` (unavailable state), and a full spoken description from `buildSeatAriaLabel`:
-    - Format: `Section, Row, Seat, Status, [Selected], $All-In Price, Deal Tier (Score out of 10), [Wheelchair accessible], [Aisle seat].`
+- Each interactive seat `<g>` exposes `role="button"`, `aria-pressed` (selection state), `aria-disabled` (unavailable state), and a stable spoken description from `buildSeatAriaLabel` (keeping `aria-label` unchanged when `aria-pressed` toggles so screen readers don't re-announce the entire label alongside `LiveRegion`):
+    - Format: `Section, Row, Seat, Status, $All-In Price, Deal Tier (Score out of 10), [Wheelchair accessible], [Aisle seat].`
 - Pair `onSelectSeat` and `onFocusSeatChange` with `useLiveAnnouncement` and `<LiveRegion />` so selection changes and filter counts are announced cleanly.
 
 ## Non-Color Visual Cues (WCAG 1.4.1)
