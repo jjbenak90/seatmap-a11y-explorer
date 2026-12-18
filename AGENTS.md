@@ -2,7 +2,7 @@
 
 ## Stack & Project Layout
 
-- **Runtime & tooling**: React 19, TypeScript 7 (`strict: true`, `isolatedModules: true`, `jsx: "react-jsx"`), Vite 8, Tailwind CSS v4 (`@tailwindcss/vite`, imported via `@import 'tailwindcss';` in `src/index.css`), Vitest 5 (`jsdom`), Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom/vitest`), and Storybook 11 (`@storybook/react-vite`, `@storybook/addon-docs`, `remark-gfm`).
+- **Runtime & tooling**: React 19, TypeScript 7 (`@typescript/native` for `tsc` + `@typescript/typescript6` side-by-side for Storybook/ESLint; `strict: true`, `isolatedModules: true`, `jsx: "react-jsx"`), Vite 8 (`@vitejs/plugin-react`), Tailwind CSS v4 (`@tailwindcss/vite`, imported via `@import 'tailwindcss';` in `src/index.css`), ESLint 9 flat config (`eslint.config.js` with `typescript-eslint`, `jsx-a11y`, `react-hooks`, `react-refresh`, and `eslint-config-prettier`), Vitest 5 (`jsdom`), Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom/vitest`), and Storybook 11 (`@storybook/react-vite`, `@storybook/addon-docs`, `remark-gfm`).
 - **Directory layout & colocation** (never create a separate `src/test/` directory):
     - `src/components/<ComponentName>/`: colocates `<Name>.tsx`, `<Name>.test.tsx`, `<Name>.stories.tsx`, and `<Name>.mdx` (`FilterBar`, `LiveRegion`, `SeatDetailsPanel`, `SeatMap`).
     - `src/hooks/`: `use<Name>.ts` colocated with `use<Name>.test.{ts,tsx}` (`useLiveAnnouncement`, `useSeatMapNavigation`).
@@ -72,9 +72,9 @@
 ## Windows PowerShell 5.1 & Verification Commands
 
 - PowerShell 5.1 does not support `&&` as a command separator; chain commands with `;` or check `$LASTEXITCODE`.
-- Always run formatting, typecheck, and tests before committing:
+- Always run formatting, linting, typecheck, and tests before committing:
     - `npm run format; npm run format:check`
-    - `npm run typecheck; npm test`
+    - `npm run lint; npm run typecheck; npm test`
 - Keep Storybook builds green when adding or updating stories or `.mdx` docs:
     - `npm run build-storybook` (delete generated `storybook-static` if not needed)
 - Commit using Conventional Commits (`type(scope): concise summary`) with a multi-paragraph or bulleted body:

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useSeatMapNavigation } from '../../hooks/useSeatMapNavigation';
-import { formatCentsToDollars } from '../../lib/dealScore';
 import { getSeatStatus } from '../../lib/filters';
 import { sortSeatsInReadingOrder } from '../../lib/rovingFocus';
 import type {
@@ -10,6 +9,7 @@ import type {
 	SeatStatus,
 	VenueSection,
 } from '../../types/venue';
+import { buildSeatAriaLabel } from './seatAriaLabel';
 
 export interface SeatMapProps {
 	/** Venue section polygons / labels for spatial context */
@@ -31,42 +31,59 @@ export interface SeatMapProps {
 	ariaLabel?: string;
 }
 
-const DEAL_TIER_LABEL: Record<DealTier, string> = {
-	great: 'Great deal',
-	good: 'Good deal',
-	fair: 'Fair price',
-	'above-market': 'Above median price',
-};
-
-const STATUS_LABEL: Record<SeatStatus, string> = {
-	available: 'Available',
-	sold: 'Sold',
-	'filtered-out': 'Filtered out',
-};
-
-export function buildSeatAriaLabel(
-	seat: EnrichedSeatListing,
-	status: SeatStatus
-): string {
-	const allInPrice = formatCentsToDollars(seat.pricing.allInPriceCents);
-	const attributes: string[] = [];
-
-	if (seat.isAccessible) {
-		attributes.push('Wheelchair accessible');
-	}
-	if (seat.isAisle) {
-		attributes.push('Aisle seat');
+function renderSeatStatusGlyph(
+	status: SeatStatus,
+	dealTier: DealTier,
+	isSelected: boolean
+) {
+	if (isSelected) {
+		return (
+			<text
+				x={0}
+				y={4}
+				textAnchor="middle"
+				fill="#ffffff"
+				fontSize="11"
+				fontWeight="700"
+				pointerEvents="none"
+				aria-hidden="true"
+			>
+				✓
+			</text>
+		);
 	}
 
-	const parts = [
-		`${seat.sectionName}, Row ${seat.row}, Seat ${seat.seatNumber}`,
-		STATUS_LABEL[status],
-		`${allInPrice} all-in`,
-		`${DEAL_TIER_LABEL[seat.dealTier]} (${seat.dealScore.toFixed(1)} out of 10)`,
-		...attributes,
-	];
+	if (status === 'sold') {
+		return (
+			<text
+				x={0}
+				y={4}
+				textAnchor="middle"
+				fill="#1e293b"
+				fontSize="10"
+				fontWeight="700"
+				pointerEvents="none"
+				aria-hidden="true"
+			>
+				×
+			</text>
+		);
+	}
 
-	return `${parts.join(', ')}.`;
+	if (status === 'available' && dealTier === 'great') {
+		return (
+			<circle
+				cx={0}
+				cy={0}
+				r={2.5}
+				fill="#ffffff"
+				pointerEvents="none"
+				aria-hidden="true"
+			/>
+		);
+	}
+
+	return null;
 }
 
 function getSeatFill(
@@ -136,17 +153,14 @@ export function SeatMap({
 	}, [orderedSeats, filters]);
 
 	return (
-		<div
-			className="seatmap-container"
-			data-testid="seatmap-container"
-			onKeyDown={handleMapKeyDown}
-		>
+		<div className="seatmap-container" data-testid="seatmap-container">
 			<svg
 				role="application"
 				aria-roledescription="seat map"
 				aria-label={ariaLabel}
 				viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
 				data-testid="seatmap-svg"
+				onKeyDown={handleMapKeyDown}
 				className="block h-auto w-full rounded-lg border border-slate-300 bg-slate-50"
 			>
 				{/* Stage / Performance Deck Reference */}
@@ -352,42 +366,11 @@ export function SeatMap({
 								)}
 
 								{/* Non-color visual cues: checkmark for selected, X for sold, dot for great deal */}
-								{isSelected ? (
-									<text
-										x={0}
-										y={4}
-										textAnchor="middle"
-										fill="#ffffff"
-										fontSize="11"
-										fontWeight="700"
-										pointerEvents="none"
-										aria-hidden="true"
-									>
-										✓
-									</text>
-								) : status === 'sold' ? (
-									<text
-										x={0}
-										y={4}
-										textAnchor="middle"
-										fill="#1e293b"
-										fontSize="10"
-										fontWeight="700"
-										pointerEvents="none"
-										aria-hidden="true"
-									>
-										×
-									</text>
-								) : isAvailable && seat.dealTier === 'great' ? (
-									<circle
-										cx={0}
-										cy={0}
-										r={2.5}
-										fill="#ffffff"
-										pointerEvents="none"
-										aria-hidden="true"
-									/>
-								) : null}
+								{renderSeatStatusGlyph(
+									status,
+									seat.dealTier,
+									isSelected
+								)}
 							</g>
 						);
 					})}

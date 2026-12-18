@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { buildSeatAriaLabel, SeatMap } from './SeatMap';
+import { SeatMap } from './SeatMap';
+import { buildSeatAriaLabel } from './seatAriaLabel';
 import { createPriceBreakdown } from '../../lib/dealScore';
 import {
 	DEFAULT_FILTER_STATE,

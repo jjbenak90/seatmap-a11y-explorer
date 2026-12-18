@@ -94,15 +94,49 @@ export function useSeatMapNavigation({
 		return reachableSeats[0]?.id ?? null;
 	}, [selectedSeatId, reachableSeats]);
 
-	const [activeSeatId, setActiveSeatId] = useState<string | null>(
+	const [rawActiveSeatId, setRawActiveSeatId] = useState<string | null>(
 		initialSeatId
 	);
 	const elementMapRef = useRef(new Map<string, Element>());
 	const pendingFocusSeatIdRef = useRef<string | null>(null);
 
+	// Derive the valid activeSeatId synchronously so filter changes that exclude
+	// the previously focused seat recover without cascading setState-in-effect renders.
+	const activeSeatId = useMemo(() => {
+		if (reachableSeats.length === 0) {
+			return null;
+		}
+		if (
+			rawActiveSeatId !== null &&
+			reachableSeats.some((seat) => seat.id === rawActiveSeatId)
+		) {
+			return rawActiveSeatId;
+		}
+		return (
+			getNextFocusedSeatId({
+				seats,
+				filters,
+				currentSeatId: rawActiveSeatId,
+				key: 'ArrowDown',
+				selectableOnly,
+				sameRowMaxDeltaY,
+			}) ?? reachableSeats[0].id
+		);
+	}, [
+		filters,
+		rawActiveSeatId,
+		reachableSeats,
+		sameRowMaxDeltaY,
+		seats,
+		selectableOnly,
+	]);
+
+	const lastNotifiedSeatIdRef = useRef<string | null>(activeSeatId);
+
 	const moveFocusToSeatId = useCallback(
 		(targetSeatId: string | null, shouldFocusDom: boolean) => {
-			setActiveSeatId(targetSeatId);
+			setRawActiveSeatId(targetSeatId);
+			lastNotifiedSeatIdRef.current = targetSeatId;
 			const targetSeat = targetSeatId
 				? (seatById.get(targetSeatId) ?? null)
 				: null;
@@ -122,44 +156,16 @@ export function useSeatMapNavigation({
 		[onFocusSeatChange, seatById]
 	);
 
-	// Keep activeSeatId valid when filters change and exclude the current seat.
+	// Notify listener when derived activeSeatId changes due to filter recovery.
 	useEffect(() => {
-		if (reachableSeats.length === 0) {
-			if (activeSeatId !== null) {
-				setActiveSeatId(null);
-				onFocusSeatChange?.(null);
-			}
+		if (lastNotifiedSeatIdRef.current === activeSeatId) {
 			return;
 		}
-
-		const isStillReachable =
-			activeSeatId !== null &&
-			reachableSeats.some((seat) => seat.id === activeSeatId);
-
-		if (!isStillReachable) {
-			const nextFallbackId =
-				getNextFocusedSeatId({
-					seats,
-					filters,
-					currentSeatId: activeSeatId,
-					key: 'ArrowDown',
-					selectableOnly,
-					sameRowMaxDeltaY,
-				}) ?? reachableSeats[0].id;
-
-			setActiveSeatId(nextFallbackId);
-			onFocusSeatChange?.(seatById.get(nextFallbackId) ?? null);
-		}
-	}, [
-		activeSeatId,
-		filters,
-		onFocusSeatChange,
-		reachableSeats,
-		sameRowMaxDeltaY,
-		seatById,
-		seats,
-		selectableOnly,
-	]);
+		lastNotifiedSeatIdRef.current = activeSeatId;
+		onFocusSeatChange?.(
+			activeSeatId ? (seatById.get(activeSeatId) ?? null) : null
+		);
+	}, [activeSeatId, onFocusSeatChange, seatById]);
 
 	// Flush any DOM focus request that arrived before the target element mounted.
 	useEffect(() => {
@@ -238,7 +244,7 @@ export function useSeatMapNavigation({
 					return;
 				}
 				event.preventDefault();
-				setActiveSeatId(seat.id);
+				setRawActiveSeatId(seat.id);
 				onSelectSeat?.(seat);
 			}
 		},
