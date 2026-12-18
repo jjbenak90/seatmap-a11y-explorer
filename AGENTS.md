@@ -2,7 +2,7 @@
 
 ## Stack & Project Layout
 
-- **Runtime & tooling**: React 19, TypeScript 7 (`@typescript/native` for `tsc` + `@typescript/typescript6` side-by-side for Storybook/ESLint; `strict: true`, `isolatedModules: true`, `jsx: "react-jsx"`), Vite 8 (`@vitejs/plugin-react`), Tailwind CSS v4 (`@tailwindcss/vite`, imported via `@import 'tailwindcss';` in `src/index.css`), ESLint 9 flat config (`eslint.config.js` with `typescript-eslint`, `jsx-a11y`, `react-hooks`, `react-refresh`, and `eslint-config-prettier`), Vitest 5 (`jsdom`), Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom/vitest`), and Storybook 11 (`@storybook/react-vite`, `@storybook/addon-docs`, `remark-gfm`).
+- **Runtime & tooling**: React 19, TypeScript 7 (`@typescript/native` for `tsc` + `@typescript/typescript6` side-by-side for Storybook/ESLint; `strict: true`, `isolatedModules: true`, `jsx: "react-jsx"`), Vite 8 (`@vitejs/plugin-react`), Tailwind CSS v4 (`@tailwindcss/vite`, imported via `@import 'tailwindcss';` in `src/index.css`), ESLint 9 flat config (`eslint.config.js` with `typescript-eslint`, `jsx-a11y`, `react-hooks`, `react-refresh`, `eslint-plugin-playwright`, and `eslint-config-prettier`, verified by `eslint.config.test.ts`), Vitest 5 (`jsdom`), Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom/vitest`), Playwright + `@axe-core/playwright` (`e2e/`), and Storybook 11 (`@storybook/react-vite`, `@storybook/addon-docs`, `remark-gfm`).
 - **Directory layout & colocation** (never create a separate `src/test/` directory):
     - `src/components/<ComponentName>/`: colocates `<Name>.tsx`, `<Name>.test.tsx`, `<Name>.stories.tsx`, and `<Name>.mdx` (`FilterBar`, `LiveRegion`, `SeatDetailsPanel`, `SeatMap`).
     - `src/hooks/`: `use<Name>.ts` colocated with `use<Name>.test.{ts,tsx}` (`useLiveAnnouncement`, `useSeatMapNavigation`).
@@ -11,6 +11,8 @@
     - `src/types/`: shared domain types, unions, and defaults (`venue.ts`).
     - `src/App.{tsx,test.tsx,stories.tsx,mdx}`: top-level application shell, integration tests, stories, and docs.
     - `.storybook/`: `main.ts`, `preview.ts`, and `preview-head.html` (inline SVG favicon to avoid `/favicon.ico` 404s in standalone canvas tabs).
+    - `e2e/`: Playwright real-browser E2E and `@axe-core/playwright` WCAG 2.2 AA audit tests (`seatmap-a11y.spec.ts`), configured by `playwright.config.ts`.
+    - `.github/workflows/ci.yml`: GitHub Actions CI running format, lint, typecheck, Vitest, app/Storybook builds, and Playwright E2E tests.
 
 ## Naming Conventions
 
@@ -75,6 +77,7 @@
 - Always run formatting, linting, typecheck, and tests before committing:
     - `npm run format; npm run format:check`
     - `npm run lint; npm run typecheck; npm test`
+    - `npm run test:e2e` (real-browser Playwright + axe-core WCAG 2.2 AA suite)
 - Keep Storybook builds green when adding or updating stories or `.mdx` docs:
     - `npm run build-storybook` (delete generated `storybook-static` if not needed)
 - Commit using Conventional Commits (`type(scope): concise summary`) with a multi-paragraph or bulleted body:

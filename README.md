@@ -28,14 +28,15 @@ The project showcases a deterministic concert arena fixture (**The Midnight Tour
 
 ## Tech Stack
 
-| Layer                | Tools                                                                                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI & Styling         | React 19, Tailwind CSS v4 (`@tailwindcss/vite`)                                                                                                                            |
-| Language             | TypeScript 7 (`@typescript/native` for `tsc`) + TypeScript 6 (`@typescript/typescript6` side-by-side for ESLint & Storybook compiler API)                                  |
-| Build & Dev Server   | Vite 8 (`@vitejs/plugin-react`)                                                                                                                                            |
-| Linting & Formatting | ESLint 9 flat config (`typescript-eslint`, `jsx-a11y`, `react-hooks`, `react-refresh`, `eslint-config-prettier`), Prettier 3 (`prettier-plugin-tailwindcss`), markdownlint |
-| Testing              | Vitest 5 (`jsdom`), Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`)                                                 |
-| Component Docs       | Storybook 11 (`@storybook/react-vite`, `@storybook/addon-docs`, `remark-gfm`)                                                                                              |
+| Layer                | Tools                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| UI & Styling         | React 19, Tailwind CSS v4 (`@tailwindcss/vite`)                                                                                                                                                              |
+| Language             | TypeScript 7 (`@typescript/native` for `tsc`) + TypeScript 6 (`@typescript/typescript6` side-by-side for ESLint & Storybook compiler API)                                                                    |
+| Build & Dev Server   | Vite 8 (`@vitejs/plugin-react`)                                                                                                                                                                              |
+| Linting & Formatting | ESLint 9 flat config (`typescript-eslint`, `jsx-a11y`, `react-hooks`, `react-refresh`, `eslint-plugin-playwright`, `eslint-config-prettier`), Prettier 3 (`prettier-plugin-tailwindcss`), markdownlint       |
+| Testing              | Vitest 5 (`jsdom` + Node ESLint config tests), Testing Library (`@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`), Playwright + `@axe-core/playwright` (WCAG 2.2 AA E2E) |
+| CI                   | GitHub Actions (`.github/workflows/ci.yml`) running formatting, lint, typecheck, unit/integration tests, builds, and Playwright E2E audits                                                                   |
+| Component Docs       | Storybook 11 (`@storybook/react-vite`, `@storybook/addon-docs`, `remark-gfm`)                                                                                                                                |
 
 ## Getting Started
 
@@ -63,20 +64,23 @@ npm run storybook
 
 ## Available Scripts
 
-| Command                   | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `npm run dev`             | Start Vite dev server for the standalone application   |
-| `npm run build`           | Build the production bundle into `dist/`               |
-| `npm run preview`         | Preview the production build locally                   |
-| `npm run storybook`       | Start Storybook 11 dev server on port `6006`           |
-| `npm run build-storybook` | Build static Storybook bundle into `storybook-static/` |
-| `npm test`                | Run all Vitest unit and integration tests once         |
-| `npm run test:watch`      | Run Vitest in interactive watch mode                   |
-| `npm run typecheck`       | Run TypeScript type checking (`tsc --noEmit`)          |
-| `npm run lint`            | Lint the codebase with ESLint 9                        |
-| `npm run lint:fix`        | Lint and auto-fix fixable ESLint issues                |
-| `npm run format`          | Format all supported files with Prettier               |
-| `npm run format:check`    | Verify Prettier formatting without writing changes     |
+| Command                   | Description                                                    |
+| ------------------------- | -------------------------------------------------------------- |
+| `npm run dev`             | Start Vite dev server for the standalone application           |
+| `npm run build`           | Build the production bundle into `dist/`                       |
+| `npm run preview`         | Preview the production build locally                           |
+| `npm run storybook`       | Start Storybook 11 dev server on port `6006`                   |
+| `npm run build-storybook` | Build static Storybook bundle into `storybook-static/`         |
+| `npm test`                | Run all Vitest unit, integration, and ESLint config tests once |
+| `npm run test:watch`      | Run Vitest in interactive watch mode                           |
+| `npm run test:e2e`        | Run Playwright real-browser E2E & axe-core WCAG 2.2 AA tests   |
+| `npm run test:e2e:ui`     | Open Playwright interactive UI test runner                     |
+| `npm run typecheck`       | Run TypeScript type checking (`tsc --noEmit`)                  |
+| `npm run check`           | Run format check, ESLint, typecheck, and Vitest in sequence    |
+| `npm run lint`            | Lint the codebase with ESLint 9                                |
+| `npm run lint:fix`        | Lint and auto-fix fixable ESLint issues                        |
+| `npm run format`          | Format all supported files with Prettier                       |
+| `npm run format:check`    | Verify Prettier formatting without writing changes             |
 
 ## Keyboard & Screen-Reader Controls
 
@@ -95,7 +99,10 @@ Tests, Storybook stories, and MDX docs are colocated next to their source files:
 
 ```text
 .
+├── .github/workflows/ci.yml    # GitHub Actions CI (quality checks, builds, Playwright E2E)
 ├── .storybook/                 # Storybook 11 config, preview, and inline SVG favicon head
+├── e2e/
+│   └── seatmap-a11y.spec.ts    # Playwright real-browser keyboard & axe-core WCAG 2.2 AA suite
 ├── src/
 │   ├── components/
 │   │   ├── FilterBar/          # Price slider, deal/section selects, ADA/aisle checkboxes + tests/stories/mdx
@@ -118,8 +125,10 @@ Tests, Storybook stories, and MDX docs are colocated next to their source files:
 │   └── main.tsx                # Standalone Vite entry point
 ├── AGENTS.md                   # Repository architecture, style, and accessibility invariants
 ├── eslint.config.js            # ESLint 9 flat configuration
+├── eslint.config.test.ts       # Vitest verification suite for ESLint rules
 ├── .markdownlint.json          # Markdownlint settings aligned with Prettier
 ├── .prettierrc                 # Prettier configuration (tabs, width 4, Tailwind class sorting)
+├── playwright.config.ts        # Playwright configuration (Chromium + Vite webServer reuse)
 ├── tsconfig.json               # TypeScript compiler options
 ├── vite.config.ts              # Vite 8 + React + Tailwind v4 configuration
 └── vitest.config.ts            # Vitest 5 + jsdom test runner configuration
@@ -132,9 +141,11 @@ Run the full quality suite before committing:
 ```powershell
 npm run format; npm run format:check
 npm run lint; npm run typecheck; npm test
+npm run test:e2e
 ```
 
-- **Automated tests**: 10 colocated test suites (99 tests) exercising domain logic, hooks, component accessibility, and full `App` keyboard/filter workflows via `@testing-library/user-event`.
+- **Automated unit & integration tests**: 11 colocated test suites (106 tests) exercising domain logic, hooks, component accessibility, full `App` keyboard/filter workflows via `@testing-library/user-event`, and ESLint rule enforcement (`eslint.config.test.ts`).
+- **Real-browser E2E & axe-core tests**: `npm run test:e2e` launches Chromium via Playwright against the live Vite app, verifying zero console/page errors, skip-link & 2D keyboard navigation, selection synchronization, filter recovery, and zero WCAG 2.0/2.1/2.2 AA violations via `@axe-core/playwright`.
 - **Storybook verification**: `npm run build-storybook` verifies all CSF3 stories and `.mdx` documentation pages compile cleanly.
 
 ## Next Steps

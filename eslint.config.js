@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
+import playwright from 'eslint-plugin-playwright';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
@@ -8,7 +9,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
 	{
-		ignores: ['dist', 'storybook-static', 'coverage', 'node_modules'],
+		ignores: [
+			'dist',
+			'storybook-static',
+			'coverage',
+			'playwright-report',
+			'test-results',
+			'node_modules',
+		],
 	},
 	js.configs.recommended,
 	...tseslint.configs.recommended,
@@ -36,6 +44,21 @@ export default tseslint.config(
 		files: ['**/*.{test,spec,stories}.{ts,tsx}'],
 		rules: {
 			'react-refresh/only-export-components': 'off',
+		},
+	},
+	{
+		...playwright.configs['flat/recommended'],
+		files: ['e2e/**/*.{test,spec}.ts'],
+		languageOptions: {
+			ecmaVersion: 2022,
+			globals: globals.node,
+		},
+	},
+	{
+		files: ['playwright.config.ts', 'eslint.config.test.ts'],
+		languageOptions: {
+			ecmaVersion: 2022,
+			globals: globals.node,
 		},
 	},
 	eslintConfigPrettier

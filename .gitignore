@@ -8,6 +8,10 @@ storybook-static/
 
 # Test & coverage
 coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 
 # Logs
 *.log
