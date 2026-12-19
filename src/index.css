@@ -1,1 +1,2 @@
 @import 'tailwindcss';
+@source '../node_modules/@jjbenak/accessible-ui-primitives/dist';
