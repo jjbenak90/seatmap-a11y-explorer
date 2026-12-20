@@ -1,114 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+	useLiveAnnouncement as useBaseLiveAnnouncement,
+	type AnnouncementPoliteness,
+	type LiveAnnouncementState,
+	type UseLiveAnnouncementResult as BaseUseLiveAnnouncementResult,
+} from '@jjbenak/accessible-ui-primitives';
+import { useCallback } from 'react';
 import { formatCentsToDollars } from '../lib/dealScore';
 import type { EnrichedSeatListing } from '../types/venue';
 
-export type AnnouncementPoliteness = 'polite' | 'assertive';
+export type { AnnouncementPoliteness, LiveAnnouncementState };
 
-const REANNOUNCE_DELAY_MS = 20;
-
-export interface LiveAnnouncementState {
-	politeMessage: string;
-	assertiveMessage: string;
-}
-
-export interface UseLiveAnnouncementResult {
-	politeMessage: string;
-	assertiveMessage: string;
-	announce: (message: string, politeness?: AnnouncementPoliteness) => void;
+export interface UseLiveAnnouncementResult extends BaseUseLiveAnnouncementResult {
 	announceFilterResults: (params: {
 		matchingCount: number;
 		totalAvailableCount: number;
 		hasActiveFilters: boolean;
 	}) => void;
 	announceSeatSelection: (seat: EnrichedSeatListing | null) => void;
-	clearAnnouncements: () => void;
 }
 
 /**
- * Manages ARIA live-region messages for screen readers.
- * Re-announcing an identical string is nudged through a brief clear cycle
- * so assistive technologies reliably speak repeated updates.
+ * Composes `@jjbenak/accessible-ui-primitives`'s `useLiveAnnouncement` with
+ * seat-map domain announcement formatters for filter counts and seat selection.
  */
 export function useLiveAnnouncement(): UseLiveAnnouncementResult {
-	const [politeMessage, setPoliteMessage] = useState('');
-	const [assertiveMessage, setAssertiveMessage] = useState('');
-
-	const timeoutRef = useRef<number | null>(null);
-	const lastPoliteRef = useRef('');
-	const lastAssertiveRef = useRef('');
-
-	const clearScheduledReset = useCallback(() => {
-		if (timeoutRef.current !== null) {
-			window.clearTimeout(timeoutRef.current);
-			timeoutRef.current = null;
-		}
-	}, []);
-
-	useEffect(() => {
-		return () => {
-			clearScheduledReset();
-		};
-	}, [clearScheduledReset]);
-
-	const setChannelMessage = useCallback(
-		(
-			message: string,
-			politeness: AnnouncementPoliteness,
-			setter: (next: string) => void,
-			lastRef: { current: string }
-		) => {
-			const normalized = message.trim();
-			clearScheduledReset();
-
-			if (!normalized) {
-				lastRef.current = '';
-				setter('');
-				return;
-			}
-
-			if (lastRef.current === normalized) {
-				setter('');
-				timeoutRef.current = window.setTimeout(() => {
-					lastRef.current = normalized;
-					setter(normalized);
-					timeoutRef.current = null;
-				}, REANNOUNCE_DELAY_MS);
-				return;
-			}
-
-			lastRef.current = normalized;
-			setter(normalized);
-
-			if (politeness === 'assertive') {
-				timeoutRef.current = window.setTimeout(() => {
-					timeoutRef.current = null;
-				}, REANNOUNCE_DELAY_MS);
-			}
-		},
-		[clearScheduledReset]
-	);
-
-	const announce = useCallback(
-		(message: string, politeness: AnnouncementPoliteness = 'polite') => {
-			if (politeness === 'assertive') {
-				setChannelMessage(
-					message,
-					'assertive',
-					setAssertiveMessage,
-					lastAssertiveRef
-				);
-				return;
-			}
-
-			setChannelMessage(
-				message,
-				'polite',
-				setPoliteMessage,
-				lastPoliteRef
-			);
-		},
-		[setChannelMessage]
-	);
+	const { politeMessage, assertiveMessage, announce, clearAnnouncements } =
+		useBaseLiveAnnouncement();
 
 	const announceFilterResults = useCallback(
 		({
@@ -153,14 +70,6 @@ export function useLiveAnnouncement(): UseLiveAnnouncementResult {
 		},
 		[announce]
 	);
-
-	const clearAnnouncements = useCallback(() => {
-		clearScheduledReset();
-		lastPoliteRef.current = '';
-		lastAssertiveRef.current = '';
-		setPoliteMessage('');
-		setAssertiveMessage('');
-	}, [clearScheduledReset]);
 
 	return {
 		politeMessage,

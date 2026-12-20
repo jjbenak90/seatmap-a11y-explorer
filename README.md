@@ -143,7 +143,7 @@ npm run lint; npm run typecheck; npm test
 npm run test:e2e
 ```
 
-- **Automated unit & integration tests**: 10 colocated test suites (100 tests) exercising domain logic, hooks, component accessibility, full `App` keyboard/filter workflows via `@testing-library/user-event`, and ESLint rule enforcement (`eslint.config.test.ts`).
+- **Automated unit & integration tests**: 10 colocated test suites (93 tests) exercising domain logic, hooks, component accessibility, full `App` keyboard/filter workflows via `@testing-library/user-event`, and ESLint rule enforcement (`eslint.config.test.ts`).
 - **Real-browser E2E & axe-core tests**: `npm run test:e2e` launches Chromium via Playwright against the live Vite app, verifying zero console/page errors, skip-link & 2D keyboard navigation, selection synchronization, filter recovery, and zero WCAG 2.0/2.1/2.2 AA violations via `@axe-core/playwright`.
 - **Storybook verification**: `npm run build-storybook` verifies all CSF3 stories and `.mdx` documentation pages compile cleanly.
 
