@@ -71,12 +71,17 @@
     - Flatten `SeatDetailsPanel` price-breakdown list items with `<span role="none" className="sr-only">` + `aria-hidden="true"` visual columns, and omit redundant `aria-label` on `<ul>` directly beneath `<h3>All-In Price Breakdown</h3>`.
 - **Non-color visual cues (WCAG 1.4.1)**: pair color with distinct shapes (rounded squares for ADA seats, circles for standard), glyphs (`✓` selected, `×` sold, centered white dot for great deals), reduced opacity for `filtered-out`, and a high-contrast double focus ring rendered only while an available seat has DOM focus.
 
+## Agent Workflow & Commit Delivery
+
+- **Manual test plan on every commit**: Always provide a comprehensive manual test plan alongside every change set / commit covering affected UI flows, keyboard navigation, screen-reader (Narrator/NVDA) behavior, Storybook stories, and browser console checks as applicable.
+- **Conventional Commit message with body on every commit**: Always provide a ready-to-use Conventional Commit message (`type(scope): concise summary`) with a multi-paragraph or bulleted body for every commit.
+- **Shared primitives boundary (`@jjbenak/accessible-ui-primitives`)**: Keep domain-agnostic accessibility primitives and hooks in `@jjbenak/accessible-ui-primitives` (do not duplicate extracted primitives locally), and preserve `resolve.dedupe` in `vite.config.ts` and `@source` in `src/index.css`.
+
 ## Windows PowerShell 5.1 & Verification Commands
 
 - PowerShell 5.1 does not support `&&` as a command separator; chain commands with `;` or check `$LASTEXITCODE`.
 - Always run formatting, linting, typecheck, and tests before committing:
-    - `npm run format; npm run format:check`
-    - `npm run lint; npm run typecheck; npm test`
+    - `npm run format; npm run check` (runs `format:check`, `lint`, `typecheck`, and `test`)
     - `npm run test:e2e` (real-browser Playwright + axe-core WCAG 2.2 AA suite)
 - Keep Storybook builds green when adding or updating stories or `.mdx` docs:
     - `npm run build-storybook` (delete generated `storybook-static` if not needed)
