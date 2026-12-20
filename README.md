@@ -30,7 +30,7 @@ The project showcases a deterministic concert arena fixture (**The Midnight Tour
 
 | Layer                | Tools                                                                                                                                                                                                        |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| UI & Styling         | React 19, Tailwind CSS v4 (`@tailwindcss/vite`)                                                                                                                                                              |
+| UI & Styling         | React 19, `@jjbenak/accessible-ui-primitives`, Tailwind CSS v4 (`@tailwindcss/vite`)                                                                                                                         |
 | Language             | TypeScript 7 (`@typescript/native` for `tsc`) + TypeScript 6 (`@typescript/typescript6` side-by-side for ESLint & Storybook compiler API)                                                                    |
 | Build & Dev Server   | Vite 8 (`@vitejs/plugin-react`)                                                                                                                                                                              |
 | Linting & Formatting | ESLint 9 flat config (`typescript-eslint`, `jsx-a11y`, `react-hooks`, `react-refresh`, `eslint-plugin-playwright`, `eslint-config-prettier`), Prettier 3 (`prettier-plugin-tailwindcss`), markdownlint       |
@@ -106,7 +106,6 @@ Tests, Storybook stories, and MDX docs are colocated next to their source files:
 ├── src/
 │   ├── components/
 │   │   ├── FilterBar/          # Price slider, deal/section selects, ADA/aisle checkboxes + tests/stories/mdx
-│   │   ├── LiveRegion/         # Dual polite/assertive screen-reader announcer + tests/stories/mdx
 │   │   ├── SeatDetailsPanel/   # Deal score summary, perks, all-in price breakdown + tests/stories/mdx
 │   │   └── SeatMap/            # Accessible SVG arena chart, aria-label helper + tests/stories/mdx
 │   ├── data/
@@ -144,7 +143,7 @@ npm run lint; npm run typecheck; npm test
 npm run test:e2e
 ```
 
-- **Automated unit & integration tests**: 11 colocated test suites (106 tests) exercising domain logic, hooks, component accessibility, full `App` keyboard/filter workflows via `@testing-library/user-event`, and ESLint rule enforcement (`eslint.config.test.ts`).
+- **Automated unit & integration tests**: 10 colocated test suites (100 tests) exercising domain logic, hooks, component accessibility, full `App` keyboard/filter workflows via `@testing-library/user-event`, and ESLint rule enforcement (`eslint.config.test.ts`).
 - **Real-browser E2E & axe-core tests**: `npm run test:e2e` launches Chromium via Playwright against the live Vite app, verifying zero console/page errors, skip-link & 2D keyboard navigation, selection synchronization, filter recovery, and zero WCAG 2.0/2.1/2.2 AA violations via `@axe-core/playwright`.
 - **Storybook verification**: `npm run build-storybook` verifies all CSF3 stories and `.mdx` documentation pages compile cleanly.
 
