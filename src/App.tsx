@@ -1,4 +1,4 @@
-import { LiveRegion } from '@jjbenak/accessible-ui-primitives';
+import { LiveRegion, SkipLink } from '@jjbenak/accessible-ui-primitives';
 import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { FilterBar } from './components/FilterBar/FilterBar';
 import { SeatDetailsPanel } from './components/SeatDetailsPanel/SeatDetailsPanel';
@@ -192,13 +192,9 @@ export function App({
 
 	return (
 		<div className="min-h-screen bg-slate-100 text-slate-900">
-			<a
-				href="#arena-seat-map"
-				onClick={handleSkipToMap}
-				className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-blue-700 focus:px-4 focus:py-2 focus:font-bold focus:text-white focus:shadow-md focus:outline-2 focus:outline-offset-2 focus:outline-blue-300"
-			>
+			<SkipLink href="#arena-seat-map" onActivate={handleSkipToMap}>
 				Skip to interactive seat map
-			</a>
+			</SkipLink>
 
 			<header className="border-b border-slate-300 bg-white">
 				<div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
