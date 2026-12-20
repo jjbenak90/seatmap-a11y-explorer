@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { LiveRegion } from '@jjbenak/accessible-ui-primitives';
 import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 import { MOCK_ARENA_EVENT } from '../../data/mockVenueEvents';
 import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
 import {
@@ -8,7 +9,6 @@ import {
 } from '../../lib/dealScore';
 import { filterListings, hasActiveFilters } from '../../lib/filters';
 import { DEFAULT_FILTER_STATE, type FilterState } from '../../types/venue';
-import { LiveRegion } from '../LiveRegion/LiveRegion';
 import { FilterBar } from './FilterBar';
 
 const ENRICHED_LISTINGS = enrichListingsWithDealScores(

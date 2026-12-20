@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { LiveRegion } from '@jjbenak/accessible-ui-primitives';
 import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 import { MOCK_ARENA_EVENT } from '../../data/mockVenueEvents';
 import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
 import {
@@ -8,7 +9,6 @@ import {
 	formatCentsToDollars,
 } from '../../lib/dealScore';
 import type { EnrichedSeatListing } from '../../types/venue';
-import { LiveRegion } from '../LiveRegion/LiveRegion';
 import { SeatDetailsPanel } from './SeatDetailsPanel';
 
 const ENRICHED_SEATS = enrichListingsWithDealScores(MOCK_ARENA_EVENT.listings);

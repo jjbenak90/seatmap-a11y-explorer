@@ -1,6 +1,6 @@
+import { LiveRegion } from '@jjbenak/accessible-ui-primitives';
 import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { FilterBar } from './components/FilterBar/FilterBar';
-import { LiveRegion } from './components/LiveRegion/LiveRegion';
 import { SeatDetailsPanel } from './components/SeatDetailsPanel/SeatDetailsPanel';
 import { SeatMap } from './components/SeatMap/SeatMap';
 import { MOCK_ARENA_EVENT } from './data/mockVenueEvents';
@@ -258,6 +258,7 @@ export function App({
 			</main>
 
 			<LiveRegion
+				id="seatmap-live-region"
 				politeMessage={politeMessage}
 				assertiveMessage={assertiveMessage}
 			/>
