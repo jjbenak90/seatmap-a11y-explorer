@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getSeatStatus } from '../lib/filters';
 import {
-	getNextFocusedSeatId,
-	isSeatNavigationKey,
-	sortSeatsInReadingOrder,
-} from '../lib/rovingFocus';
+	useRovingFocus2D,
+	type SpatialItem,
+} from '@jjbenak/accessible-ui-primitives';
+import { useCallback, useMemo } from 'react';
+import { getSeatStatus } from '../lib/filters';
 import type { EnrichedSeatListing, FilterState } from '../types/venue';
 
 export interface UseSeatMapNavigationOptions {
@@ -48,19 +47,24 @@ export interface UseSeatMapNavigationResult {
 	}) => void;
 }
 
-type FocusableElement = Element & {
-	focus?: (options?: FocusOptions) => void;
-};
-
-function focusElementIfPossible(element: Element | undefined): boolean {
-	const focusable = element as FocusableElement | undefined;
-	if (!focusable?.focus) {
-		return false;
-	}
-	focusable.focus({ preventScroll: true });
-	return true;
+interface SpatialSeatNode extends SpatialItem {
+	seat: EnrichedSeatListing;
 }
 
+function toSpatialSeatNode(seat: EnrichedSeatListing): SpatialSeatNode {
+	return {
+		id: seat.id,
+		x: seat.coordinates.x,
+		y: seat.coordinates.y,
+		seat,
+	};
+}
+
+/**
+ * Seat-map domain adapter over `@jjbenak/accessible-ui-primitives`'s
+ * `useRovingFocus2D` hook, mapping seat SVG coordinates and filter status into
+ * generic 2D spatial roving focus.
+ */
 export function useSeatMapNavigation({
 	seats,
 	filters,
@@ -70,225 +74,69 @@ export function useSeatMapNavigation({
 	selectableOnly = true,
 	sameRowMaxDeltaY,
 }: UseSeatMapNavigationOptions): UseSeatMapNavigationResult {
-	const seatById = useMemo(
-		() => new Map(seats.map((seat) => [seat.id, seat])),
-		[seats]
+	const spatialNodes = useMemo(() => seats.map(toSpatialSeatNode), [seats]);
+
+	const spatialNodeById = useMemo(
+		() => new Map(spatialNodes.map((node) => [node.id, node])),
+		[spatialNodes]
 	);
 
-	const reachableSeats = useMemo(() => {
-		const base = selectableOnly
-			? seats.filter(
-					(seat) => getSeatStatus(seat, filters) === 'available'
-				)
-			: seats;
-		return sortSeatsInReadingOrder(base);
-	}, [seats, filters, selectableOnly]);
-
-	const initialSeatId = useMemo(() => {
-		if (
-			selectedSeatId &&
-			reachableSeats.some((s) => s.id === selectedSeatId)
-		) {
-			return selectedSeatId;
+	const isReachable = useMemo(() => {
+		if (!selectableOnly) {
+			return undefined;
 		}
-		return reachableSeats[0]?.id ?? null;
-	}, [selectedSeatId, reachableSeats]);
+		return (node: SpatialSeatNode) =>
+			getSeatStatus(node.seat, filters) === 'available';
+	}, [filters, selectableOnly]);
 
-	const [rawActiveSeatId, setRawActiveSeatId] = useState<string | null>(
-		initialSeatId
+	const handleActivate = useCallback(
+		(node: SpatialSeatNode) => {
+			onSelectSeat?.(node.seat);
+		},
+		[onSelectSeat]
 	);
-	const elementMapRef = useRef(new Map<string, Element>());
-	const pendingFocusSeatIdRef = useRef<string | null>(null);
 
-	// Derive the valid activeSeatId synchronously so filter changes that exclude
-	// the previously focused seat recover without cascading setState-in-effect renders.
-	const activeSeatId = useMemo(() => {
-		if (reachableSeats.length === 0) {
-			return null;
-		}
-		if (
-			rawActiveSeatId !== null &&
-			reachableSeats.some((seat) => seat.id === rawActiveSeatId)
-		) {
-			return rawActiveSeatId;
-		}
-		return (
-			getNextFocusedSeatId({
-				seats,
-				filters,
-				currentSeatId: rawActiveSeatId,
-				key: 'ArrowDown',
-				selectableOnly,
-				sameRowMaxDeltaY,
-			}) ?? reachableSeats[0].id
-		);
-	}, [
-		filters,
-		rawActiveSeatId,
-		reachableSeats,
+	const handleFocusChange = useCallback(
+		(node: SpatialSeatNode | null) => {
+			onFocusSeatChange?.(node?.seat ?? null);
+		},
+		[onFocusSeatChange]
+	);
+
+	const {
+		activeItemId,
+		focusItem,
+		getItemTabIndex,
+		registerItemElement,
+		handleItemKeyDown,
+		handleContainerKeyDown,
+	} = useRovingFocus2D({
+		items: spatialNodes,
+		isReachable,
+		selectedId: selectedSeatId,
+		onActivate: handleActivate,
+		onFocusChange: handleFocusChange,
 		sameRowMaxDeltaY,
-		seats,
-		selectableOnly,
-	]);
-
-	const lastNotifiedSeatIdRef = useRef<string | null>(activeSeatId);
-
-	const moveFocusToSeatId = useCallback(
-		(targetSeatId: string | null, shouldFocusDom: boolean) => {
-			setRawActiveSeatId(targetSeatId);
-			lastNotifiedSeatIdRef.current = targetSeatId;
-			const targetSeat = targetSeatId
-				? (seatById.get(targetSeatId) ?? null)
-				: null;
-			onFocusSeatChange?.(targetSeat);
-
-			pendingFocusSeatIdRef.current = null;
-			if (!shouldFocusDom || !targetSeatId) {
-				return;
-			}
-
-			if (
-				!focusElementIfPossible(elementMapRef.current.get(targetSeatId))
-			) {
-				pendingFocusSeatIdRef.current = targetSeatId;
-			}
-		},
-		[onFocusSeatChange, seatById]
-	);
-
-	// Notify listener when derived activeSeatId changes due to filter recovery.
-	useEffect(() => {
-		if (lastNotifiedSeatIdRef.current === activeSeatId) {
-			return;
-		}
-		lastNotifiedSeatIdRef.current = activeSeatId;
-		onFocusSeatChange?.(
-			activeSeatId ? (seatById.get(activeSeatId) ?? null) : null
-		);
-	}, [activeSeatId, onFocusSeatChange, seatById]);
-
-	// Flush any DOM focus request that arrived before the target element mounted.
-	useEffect(() => {
-		const pendingId = pendingFocusSeatIdRef.current;
-		if (!pendingId || pendingId !== activeSeatId) {
-			return;
-		}
-
-		if (focusElementIfPossible(elementMapRef.current.get(pendingId))) {
-			pendingFocusSeatIdRef.current = null;
-		}
-	}, [activeSeatId, reachableSeats]);
-
-	const focusSeat = useCallback(
-		(seatId: string) => {
-			if (!seatById.has(seatId)) {
-				return;
-			}
-			moveFocusToSeatId(seatId, true);
-		},
-		[moveFocusToSeatId, seatById]
-	);
-
-	const getSeatTabIndex = useCallback(
-		(seatId: string): 0 | -1 => {
-			if (activeSeatId === seatId) {
-				return 0;
-			}
-			if (activeSeatId === null && reachableSeats[0]?.id === seatId) {
-				return 0;
-			}
-			return -1;
-		},
-		[activeSeatId, reachableSeats]
-	);
-
-	const registerSeatElement = useCallback(
-		(seatId: string) => (element: Element | null) => {
-			if (element) {
-				elementMapRef.current.set(seatId, element);
-				if (
-					pendingFocusSeatIdRef.current === seatId &&
-					focusElementIfPossible(element)
-				) {
-					pendingFocusSeatIdRef.current = null;
-				}
-			} else {
-				elementMapRef.current.delete(seatId);
-			}
-		},
-		[]
-	);
+	});
 
 	const handleSeatKeyDown = useCallback(
 		(
 			seat: EnrichedSeatListing,
 			event: { key: string; preventDefault: () => void }
 		) => {
-			if (isSeatNavigationKey(event.key)) {
-				event.preventDefault();
-				const nextSeatId = getNextFocusedSeatId({
-					seats,
-					filters,
-					currentSeatId: seat.id,
-					key: event.key,
-					selectableOnly,
-					sameRowMaxDeltaY,
-				});
-				moveFocusToSeatId(nextSeatId, true);
-				return;
-			}
-
-			if (event.key === 'Enter' || event.key === ' ') {
-				const status = getSeatStatus(seat, filters);
-				if (selectableOnly && status !== 'available') {
-					return;
-				}
-				event.preventDefault();
-				setRawActiveSeatId(seat.id);
-				onSelectSeat?.(seat);
-			}
+			const node =
+				spatialNodeById.get(seat.id) ?? toSpatialSeatNode(seat);
+			handleItemKeyDown(node, event);
 		},
-		[
-			filters,
-			moveFocusToSeatId,
-			onSelectSeat,
-			sameRowMaxDeltaY,
-			seats,
-			selectableOnly,
-		]
-	);
-
-	const handleMapKeyDown = useCallback(
-		(event: { key: string; preventDefault: () => void }) => {
-			if (event.key === 'Home' || event.key === 'End') {
-				event.preventDefault();
-				const targetSeatId = getNextFocusedSeatId({
-					seats,
-					filters,
-					currentSeatId: activeSeatId,
-					key: event.key,
-					selectableOnly,
-					sameRowMaxDeltaY,
-				});
-				moveFocusToSeatId(targetSeatId, true);
-			}
-		},
-		[
-			activeSeatId,
-			filters,
-			moveFocusToSeatId,
-			sameRowMaxDeltaY,
-			seats,
-			selectableOnly,
-		]
+		[handleItemKeyDown, spatialNodeById]
 	);
 
 	return {
-		activeSeatId,
-		focusSeat,
-		getSeatTabIndex,
-		registerSeatElement,
+		activeSeatId: activeItemId,
+		focusSeat: focusItem,
+		getSeatTabIndex: getItemTabIndex,
+		registerSeatElement: registerItemElement,
 		handleSeatKeyDown,
-		handleMapKeyDown,
+		handleMapKeyDown: handleContainerKeyDown,
 	};
 }
