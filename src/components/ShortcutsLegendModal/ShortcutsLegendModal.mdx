@@ -1,0 +1,46 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as ShortcutsLegendModalStories from './ShortcutsLegendModal.stories';
+
+<Meta of={ShortcutsLegendModalStories} />
+
+# ShortcutsLegendModal
+
+`ShortcutsLegendModal` wraps `<Modal>` from `@jjbenak/accessible-ui-primitives` to document all 2D seat-map keyboard shortcuts and WCAG 1.4.1 non-color visual cues (shapes, glyphs, opacity, and focus rings).
+
+<Canvas of={ShortcutsLegendModalStories.DefaultInteractive} />
+
+## Accessibility & Focus Management
+
+- Powered by `@jjbenak/accessible-ui-primitives`'s `<Modal>`, which portals to `document.body`, enforces `role="dialog"` + `aria-modal="true"`, links `aria-labelledby` / `aria-describedby`, locks body scroll, marks sibling background roots `inert`, traps `Tab` / `Shift + Tab`, supports `Escape` and safe backdrop dismissal, and restores focus to the triggering element on close.
+- Keyboard shortcuts are presented in a semantic `<table>` with `<th scope="col">` headers and styled `<kbd>` badges.
+- Visual legend swatches mirror exact `SeatMap` SVG shapes, colors, and glyphs (`✓`, `×`, Great Deal white dot, ADA rounded square, and double focus ring) and are marked `aria-hidden="true"` so screen readers announce the clean text label and cue description once.
+
+## Props
+
+| Prop      | Type         | Required | Default | Description                                                                                         |
+| --------- | ------------ | -------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `isOpen`  | `boolean`    | Yes      | —       | Controls visibility of the portaled modal dialog.                                                   |
+| `onClose` | `() => void` | Yes      | —       | Invoked when the user presses `Escape`, clicks **Close dialog** / **Done**, or clicks the backdrop. |
+
+## Basic Usage
+
+```tsx
+import { useState } from 'react';
+import { ShortcutsLegendModal } from './ShortcutsLegendModal';
+
+export function HelpHeaderAction() {
+	const [isOpen, setIsOpen] = useState(false);
+
+	return (
+		<>
+			<button type="button" onClick={() => setIsOpen(true)}>
+				Keyboard shortcuts &amp; legend (?)
+			</button>
+			<ShortcutsLegendModal
+				isOpen={isOpen}
+				onClose={() => setIsOpen(false)}
+			/>
+		</>
+	);
+}
+```

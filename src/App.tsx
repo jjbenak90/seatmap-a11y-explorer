@@ -1,8 +1,16 @@
 import { LiveRegion, SkipLink } from '@jjbenak/accessible-ui-primitives';
-import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type MouseEvent,
+} from 'react';
 import { FilterBar } from './components/FilterBar/FilterBar';
 import { SeatDetailsPanel } from './components/SeatDetailsPanel/SeatDetailsPanel';
 import { SeatMap } from './components/SeatMap/SeatMap';
+import { ShortcutsLegendModal } from './components/ShortcutsLegendModal/ShortcutsLegendModal';
 import { MOCK_ARENA_EVENT } from './data/mockVenueEvents';
 import { useLiveAnnouncement } from './hooks/useLiveAnnouncement';
 import {
@@ -21,6 +29,21 @@ export interface AppProps {
 	event?: VenueEvent;
 	initialFilters?: FilterState;
 	initialSelectedSeatId?: string | null;
+}
+
+const SHORTCUTS_TRIGGER_KEY = '?';
+
+function isEditableElement(target: EventTarget | null): boolean {
+	if (!(target instanceof HTMLElement)) {
+		return false;
+	}
+	if (target.isContentEditable) {
+		return true;
+	}
+	const tagName = target.tagName;
+	return (
+		tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT'
+	);
 }
 
 export function App({
@@ -42,6 +65,7 @@ export function App({
 		initialSelectedSeatId
 	);
 	const [focusedSeatId, setFocusedSeatId] = useState<string | null>(null);
+	const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 	const seatMapSectionRef = useRef<HTMLElement | null>(null);
 
 	const {
@@ -169,6 +193,36 @@ export function App({
 		announceSelection(null);
 	}, [announceSelection]);
 
+	const handleOpenShortcuts = useCallback(() => {
+		setIsShortcutsOpen(true);
+	}, []);
+
+	const handleCloseShortcuts = useCallback(() => {
+		setIsShortcutsOpen(false);
+	}, []);
+
+	useEffect(() => {
+		const handleGlobalKeyDown = (event: KeyboardEvent) => {
+			if (
+				event.key !== SHORTCUTS_TRIGGER_KEY ||
+				event.ctrlKey ||
+				event.metaKey ||
+				event.altKey ||
+				isShortcutsOpen ||
+				isEditableElement(event.target)
+			) {
+				return;
+			}
+			event.preventDefault();
+			setIsShortcutsOpen(true);
+		};
+
+		document.addEventListener('keydown', handleGlobalKeyDown);
+		return () => {
+			document.removeEventListener('keydown', handleGlobalKeyDown);
+		};
+	}, [isShortcutsOpen]);
+
 	const handleSkipToMap = useCallback(
 		(event: MouseEvent<HTMLAnchorElement>) => {
 			event.preventDefault();
@@ -197,13 +251,31 @@ export function App({
 			</SkipLink>
 
 			<header className="border-b border-slate-300 bg-white">
-				<div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-					<h1 className="m-0 text-xl font-bold text-slate-900">
-						{event.title}
-					</h1>
-					<p className="mt-1 mb-0 text-sm text-slate-700">
-						{event.venueName} · {event.city}
-					</p>
+				<div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+					<div>
+						<h1 className="m-0 text-xl font-bold text-slate-900">
+							{event.title}
+						</h1>
+						<p className="mt-1 mb-0 text-sm text-slate-700">
+							{event.venueName} · {event.city}
+						</p>
+					</div>
+
+					<button
+						type="button"
+						data-testid="shortcuts-modal-trigger"
+						aria-keyshortcuts="?"
+						onClick={handleOpenShortcuts}
+						className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-400 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+					>
+						<span>Keyboard shortcuts &amp; legend</span>
+						<kbd
+							aria-hidden="true"
+							className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-700"
+						>
+							?
+						</kbd>
+					</button>
 				</div>
 			</header>
 
@@ -257,6 +329,11 @@ export function App({
 				id="seatmap-live-region"
 				politeMessage={politeMessage}
 				assertiveMessage={assertiveMessage}
+			/>
+
+			<ShortcutsLegendModal
+				isOpen={isShortcutsOpen}
+				onClose={handleCloseShortcuts}
 			/>
 		</div>
 	);
