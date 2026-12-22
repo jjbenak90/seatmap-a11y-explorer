@@ -1,6 +1,7 @@
 import { LiveRegion } from '@jjbenak/accessible-ui-primitives';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
+import { expect, fn, userEvent } from 'storybook/test';
 import { MOCK_ARENA_EVENT } from '../../data/mockVenueEvents';
 import { useLiveAnnouncement } from '../../hooks/useLiveAnnouncement';
 import {
@@ -150,45 +151,276 @@ const meta: Meta<typeof SeatDetailsPanel> = {
 	},
 	args: {
 		selectedSeat: GREAT_ACCESSIBLE_AISLE_SEAT,
-		onClearSelection: () => {},
-		onConfirmSeat: () => {},
+		onClearSelection: fn(),
+		onConfirmSeat: fn(),
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof SeatDetailsPanel>;
 
+const EXPECTED_PRICE_ROW_COUNT = 3;
+
 export const DefaultInteractive: Story = {
 	render: () => <InteractiveSeatDetailsWrapper />,
+	play: async ({ canvas, step }) => {
+		await step(
+			'Verify initial seat details and itemized price breakdown',
+			async () => {
+				await expect(
+					await canvas.findByRole('complementary', {
+						name: 'Selected seat details',
+					})
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByRole('heading', {
+						level: 2,
+						name: GREAT_ACCESSIBLE_AISLE_SEAT.sectionName,
+					})
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByText('Wheelchair Accessible')
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByText('Aisle Seat')
+				).toBeInTheDocument();
+
+				const priceList = await canvas.findByRole('list');
+				await expect(priceList).not.toHaveAttribute('aria-label');
+				const priceItems = await canvas.findAllByRole('listitem');
+				await expect(priceItems).toHaveLength(EXPECTED_PRICE_ROW_COUNT);
+			}
+		);
+
+		await step('Switch to another seat and confirm selection', async () => {
+			const floorButton = await canvas.findByRole('button', {
+				name: /Floor A \(Center\)/i,
+			});
+			await userEvent.click(floorButton);
+
+			await expect(
+				await canvas.findByRole('heading', {
+					level: 2,
+					name: ABOVE_MARKET_STANDARD_SEAT.sectionName,
+				})
+			).toBeInTheDocument();
+			await expect(
+				await canvas.findByText(/Above Median/i)
+			).toBeInTheDocument();
+			await expect(
+				canvas.queryByText('Wheelchair Accessible')
+			).toBeNull();
+
+			const confirmButton = await canvas.findByRole('button', {
+				name: /Select Seat/i,
+			});
+			await userEvent.click(confirmButton);
+
+			await expect(
+				await canvas.findByText(/Confirmed: Floor A \(Center\)/i)
+			).toBeInTheDocument();
+		});
+
+		await step('Clear selection and restore initial seat', async () => {
+			const clearButton = await canvas.findByRole('button', {
+				name: 'Clear selection',
+			});
+			await userEvent.click(clearButton);
+
+			await expect(
+				await canvas.findByText(/No seat selected\./i)
+			).toBeInTheDocument();
+			await expect(
+				canvas.queryByRole('button', { name: /Select Seat/i })
+			).toBeNull();
+
+			const initialSeatButton = await canvas.findByRole('button', {
+				name: /Lower Bowl 104 \(West\)/i,
+			});
+			await userEvent.click(initialSeatButton);
+
+			await expect(
+				await canvas.findByRole('heading', {
+					level: 2,
+					name: GREAT_ACCESSIBLE_AISLE_SEAT.sectionName,
+				})
+			).toBeInTheDocument();
+		});
+	},
 };
 
 export const EmptyState: Story = {
 	render: () => <InteractiveSeatDetailsWrapper initialSeat={null} />,
+	play: async ({ canvas, step }) => {
+		await step(
+			'Verify empty-state landmark and absence of seat actions',
+			async () => {
+				await expect(
+					await canvas.findByRole('complementary', {
+						name: 'Selected seat details',
+					})
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByRole('heading', {
+						level: 2,
+						name: 'Seat Details',
+					})
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByText(/No seat selected\./i)
+				).toBeInTheDocument();
+				await expect(
+					canvas.queryByRole('button', { name: /Select Seat/i })
+				).toBeNull();
+			}
+		);
+
+		await step(
+			'Populate panel by choosing a demo seat, then clear back to empty',
+			async () => {
+				const demoButton = await canvas.findByRole('button', {
+					name: /Lower Bowl 104 \(West\)/i,
+				});
+				await userEvent.click(demoButton);
+
+				await expect(
+					await canvas.findByRole('heading', {
+						level: 3,
+						name: 'All-In Price Breakdown',
+					})
+				).toBeInTheDocument();
+
+				const clearButton = await canvas.findByRole('button', {
+					name: 'Clear selection',
+				});
+				await userEvent.click(clearButton);
+
+				await expect(
+					await canvas.findByRole('heading', {
+						level: 2,
+						name: 'Seat Details',
+					})
+				).toBeInTheDocument();
+				await expect(
+					canvas.queryByRole('button', { name: 'Clear selection' })
+				).toBeNull();
+			}
+		);
+	},
 };
 
 export const AboveMarketStandard: Story = {
-	render: () => (
+	args: {
+		selectedSeat: {
+			...ABOVE_MARKET_STANDARD_SEAT,
+			isAccessible: false,
+			isAisle: false,
+		},
+		onClearSelection: fn(),
+		onConfirmSeat: fn(),
+	},
+	render: (args) => (
 		<div className="mx-auto max-w-md font-sans">
-			<SeatDetailsPanel
-				selectedSeat={{
-					...ABOVE_MARKET_STANDARD_SEAT,
-					isAccessible: false,
-					isAisle: false,
-				}}
-				onClearSelection={() => {}}
-				onConfirmSeat={() => {}}
-			/>
+			<SeatDetailsPanel {...args} />
 		</div>
 	),
+	play: async ({ args, canvas, step }) => {
+		await step(
+			'Verify Above Median badge, Standard Seating fallback, and price list',
+			async () => {
+				await expect(
+					await canvas.findByRole('heading', {
+						level: 2,
+						name: ABOVE_MARKET_STANDARD_SEAT.sectionName,
+					})
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByText(/Above Median/i)
+				).toBeInTheDocument();
+				await expect(
+					await canvas.findByText('Standard Seating')
+				).toBeInTheDocument();
+				await expect(
+					canvas.queryByText('Wheelchair Accessible')
+				).toBeNull();
+				await expect(canvas.queryByText('Aisle Seat')).toBeNull();
+
+				const priceItems = await canvas.findAllByRole('listitem');
+				await expect(priceItems).toHaveLength(EXPECTED_PRICE_ROW_COUNT);
+			}
+		);
+
+		await step(
+			'Invoke Select Seat and Clear selection callbacks',
+			async () => {
+				const confirmButton = await canvas.findByRole('button', {
+					name: /Select Seat/i,
+				});
+				await userEvent.click(confirmButton);
+				await expect(args.onConfirmSeat).toHaveBeenCalledTimes(1);
+				await expect(args.onConfirmSeat).toHaveBeenCalledWith(
+					args.selectedSeat
+				);
+
+				const clearButton = await canvas.findByRole('button', {
+					name: 'Clear selection',
+				});
+				await userEvent.click(clearButton);
+				await expect(args.onClearSelection).toHaveBeenCalledTimes(1);
+			}
+		);
+	},
 };
 
 export const ReadOnlyWithoutConfirm: Story = {
-	render: () => (
+	args: {
+		selectedSeat: GREAT_ACCESSIBLE_AISLE_SEAT,
+		onClearSelection: fn(),
+		onConfirmSeat: undefined,
+	},
+	render: (args) => (
 		<div className="mx-auto max-w-md font-sans">
-			<SeatDetailsPanel
-				selectedSeat={GREAT_ACCESSIBLE_AISLE_SEAT}
-				onClearSelection={() => {}}
-			/>
+			<SeatDetailsPanel {...args} />
 		</div>
 	),
+	play: async ({ args, canvas, step }) => {
+		await step(
+			'Verify Select Seat button is omitted and Clear selection is rendered',
+			async () => {
+				await expect(
+					await canvas.findByRole('heading', {
+						level: 2,
+						name: GREAT_ACCESSIBLE_AISLE_SEAT.sectionName,
+					})
+				).toBeInTheDocument();
+				await expect(
+					canvas.queryByRole('button', { name: /Select Seat/i })
+				).toBeNull();
+				await expect(
+					await canvas.findByRole('button', {
+						name: 'Clear selection',
+					})
+				).toBeInTheDocument();
+
+				const priceItems = await canvas.findAllByRole('listitem');
+				await expect(priceItems).toHaveLength(EXPECTED_PRICE_ROW_COUNT);
+			}
+		);
+
+		await step(
+			'Activate Clear selection via keyboard Space key',
+			async () => {
+				const clearButton = await canvas.findByRole('button', {
+					name: 'Clear selection',
+				});
+				if (document.activeElement instanceof HTMLElement) {
+					document.activeElement.blur();
+				}
+				await userEvent.tab();
+				await expect(clearButton).toHaveFocus();
+				await userEvent.keyboard(' ');
+				await expect(args.onClearSelection).toHaveBeenCalledTimes(1);
+			}
+		);
+	},
 };

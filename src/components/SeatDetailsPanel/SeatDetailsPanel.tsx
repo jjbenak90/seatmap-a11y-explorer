@@ -1,3 +1,4 @@
+import { KeyValueList } from '@jjbenak/accessible-ui-primitives';
 import { formatCentsToDollars } from '../../lib/dealScore';
 import type { DealTier, EnrichedSeatListing } from '../../types/venue';
 
@@ -69,6 +70,27 @@ export function SeatDetailsPanel({
 		selectedSeat.sightlineFactor * PERCENT_SCALE
 	);
 	const { basePriceCents, feesCents, allInPriceCents } = selectedSeat.pricing;
+	const priceBreakdownItems = [
+		{
+			id: 'base',
+			label: 'Base ticket price',
+			value: formatCentsToDollars(basePriceCents),
+			valueTestId: 'price-base',
+		},
+		{
+			id: 'fees',
+			label: 'Fees & charges',
+			value: formatCentsToDollars(feesCents),
+			valueTestId: 'price-fees',
+		},
+		{
+			id: 'total',
+			label: 'Total all-in price',
+			value: formatCentsToDollars(allInPriceCents),
+			emphasized: true,
+			valueTestId: 'price-all-in',
+		},
+	];
 
 	return (
 		<aside
@@ -151,52 +173,10 @@ export function SeatDetailsPanel({
 				<h3 className="m-0 mb-2 text-sm font-bold">
 					All-In Price Breakdown
 				</h3>
-				<ul
-					data-testid="seat-price-breakdown"
-					className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm"
-				>
-					<li className="relative flex items-center justify-between gap-4">
-						<span role="none" className="sr-only">
-							{`Base ticket price: ${formatCentsToDollars(basePriceCents)}`}
-						</span>
-						<span aria-hidden="true" className="text-slate-700">
-							Base ticket price
-						</span>
-						<span
-							aria-hidden="true"
-							data-testid="price-base"
-							className="font-medium"
-						>
-							{formatCentsToDollars(basePriceCents)}
-						</span>
-					</li>
-
-					<li className="relative flex items-center justify-between gap-4">
-						<span role="none" className="sr-only">
-							{`Fees & charges: ${formatCentsToDollars(feesCents)}`}
-						</span>
-						<span aria-hidden="true" className="text-slate-700">
-							Fees &amp; charges
-						</span>
-						<span
-							aria-hidden="true"
-							data-testid="price-fees"
-							className="font-medium"
-						>
-							{formatCentsToDollars(feesCents)}
-						</span>
-					</li>
-
-					<li className="relative flex items-center justify-between gap-4 border-t border-slate-300 pt-2 text-base font-bold">
-						<span role="none" className="sr-only">
-							{`Total all-in price: ${formatCentsToDollars(allInPriceCents)}`}
-						</span>
-						<span aria-hidden="true">Total all-in price</span>
-						<span aria-hidden="true" data-testid="price-all-in">
-							{formatCentsToDollars(allInPriceCents)}
-						</span>
-					</li>
-				</ul>
+				<KeyValueList
+					items={priceBreakdownItems}
+					testId="seat-price-breakdown"
+				/>
 			</div>
 
 			{/* Actions */}

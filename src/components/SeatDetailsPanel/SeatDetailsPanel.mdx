@@ -13,7 +13,7 @@ import * as SeatDetailsPanelStories from './SeatDetailsPanel.stories';
 
 - Wrapped in `<aside aria-label="Selected seat details">` (`role="complementary"` landmark) in both empty and populated states so screen-reader landmark navigation always finds it.
 - Heading hierarchy uses `<h2>` for the section name (or `Seat Details` when empty) and `<h3>` for `All-In Price Breakdown`.
-- Itemized pricing uses a semantic list (`<ul aria-label="All-in price breakdown">`) where each `<li>` exposes a single `sr-only` label+price string (e.g., `"Base ticket price: $155"`) while marking the visual two-column layout `aria-hidden="true"`, so screen readers announce each label and dollar amount together on a single stop.
+- Itemized pricing uses `<KeyValueList>` from `@jjbenak/accessible-ui-primitives` (omitting a redundant `aria-label` on `<ul>` directly beneath `<h3>All-In Price Breakdown</h3>`), where each `<li>` exposes a single `<span role="none" className="sr-only">` label+price string (e.g., `"Base ticket price: $155"`) while marking the visual two-column layout `aria-hidden="true"`, so screen readers announce each label and dollar amount together on a single stop.
 - All action buttons use native `<button type="button">` with `focus-visible:outline-blue-600` rings and support standard `Tab`, `Enter`, and `Space` activation.
 
 ## Deal Tier & Feature Badges
