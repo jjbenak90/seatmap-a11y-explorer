@@ -278,4 +278,81 @@ describe('App integration & keyboard/screen-reader accessibility', () => {
 			).toBeGreaterThan(0);
 		}
 	});
+
+	it('opens the shortcuts modal from the header trigger, marks background inert, and restores focus on Escape', async () => {
+		const user = userEvent.setup();
+		const { container } = render(<App />);
+
+		const trigger = await screen.findByRole('button', {
+			name: 'Keyboard shortcuts & legend',
+		});
+		expect(trigger).toHaveAttribute('aria-keyshortcuts', '?');
+
+		await user.click(trigger);
+
+		const dialog = await screen.findByRole('dialog', {
+			name: 'Keyboard Shortcuts & Visual Legend',
+		});
+		expect(dialog).toHaveAttribute('aria-modal', 'true');
+		expect(container).toHaveAttribute('inert');
+
+		await user.keyboard('{Escape}');
+
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(container).not.toHaveAttribute('inert');
+		expect(document.activeElement).toBe(trigger);
+	});
+
+	it('opens the shortcuts modal via global ? from a focused SVG seat and restores seat focus and focus ring on Escape', async () => {
+		const user = userEvent.setup();
+		render(<App />);
+
+		const skipLink = await screen.findByRole('link', {
+			name: 'Skip to interactive seat map',
+		});
+		await user.click(skipLink);
+
+		const activeSeat = await screen.findByRole('button', {
+			name: /Lower Bowl 104 \(West\), Row 1, Seat 2/i,
+		});
+		expect(document.activeElement).toBe(activeSeat);
+		expect(
+			await within(activeSeat).findByTestId('seat-focus-ring')
+		).toBeInTheDocument();
+
+		await user.keyboard('?');
+
+		expect(
+			await screen.findByRole('dialog', {
+				name: 'Keyboard Shortcuts & Visual Legend',
+			})
+		).toBeInTheDocument();
+
+		await user.keyboard('{Escape}');
+
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(document.activeElement).toBe(activeSeat);
+		expect(
+			await within(activeSeat).findByTestId('seat-focus-ring')
+		).toBeInTheDocument();
+	});
+
+	it('ignores the global ? shortcut when focus is inside an editable form control', async () => {
+		const user = userEvent.setup();
+		render(<App />);
+
+		const sectionSelect = await screen.findByRole('combobox', {
+			name: 'Section',
+		});
+		sectionSelect.focus();
+		await user.keyboard('?');
+		expect(screen.queryByRole('dialog')).toBeNull();
+
+		const maxPriceSlider = await screen.findByRole('slider', {
+			name: /Max all-in price/i,
+		});
+		maxPriceSlider.focus();
+		await user.keyboard('?');
+		expect(screen.queryByRole('dialog')).toBeNull();
+	});
 });

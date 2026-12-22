@@ -234,4 +234,83 @@ test.describe('SeatMap Explorer E2E & WCAG 2.2 AA accessibility', () => {
 			1
 		);
 	});
+
+	test('opens shortcuts modal via trigger and ? key, traps focus, freezes background, passes axe-core, and restores focus to button and SVG seats', async ({
+		page,
+	}) => {
+		await page.goto('/');
+
+		const root = page.locator('#root');
+		const trigger = page.getByRole('button', {
+			name: 'Keyboard shortcuts & legend',
+		});
+		await expect(trigger).toHaveAttribute('aria-keyshortcuts', '?');
+
+		// 1. Open from header trigger -> verify dialog, inert background, Tab trap, and zero axe violations
+		await trigger.click();
+
+		const dialog = page.getByRole('dialog', {
+			name: 'Keyboard Shortcuts & Visual Legend',
+		});
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toHaveAttribute('aria-modal', 'true');
+		await expect(root).toHaveAttribute('inert', '');
+
+		const closeDialogButton = dialog.getByRole('button', {
+			name: 'Close dialog',
+		});
+		const doneButton = dialog.getByRole('button', { name: 'Done' });
+		await expect(closeDialogButton).toBeFocused();
+
+		await page.keyboard.press('Tab');
+		await expect(doneButton).toBeFocused();
+
+		await page.keyboard.press('Tab');
+		await expect(closeDialogButton).toBeFocused();
+
+		await page.keyboard.press('Shift+Tab');
+		await expect(doneButton).toBeFocused();
+
+		await expectNoA11yViolations(page);
+
+		// Dismiss with Escape -> background un-inerts and focus returns to header trigger
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await expect(root).not.toHaveAttribute('inert', '');
+		await expect(trigger).toBeFocused();
+
+		// 2. Open via global ? while focused on an SVG seat -> verify focus + focus ring + arrow keys restore
+		const map = page.getByRole('application', {
+			name: /Interactive arena seating map/i,
+		});
+		const firstSeat = map.getByRole('button', {
+			name: INITIAL_ACTIVE_SEAT_NAME,
+		});
+		await firstSeat.focus();
+		await page.keyboard.press('ArrowRight');
+
+		const secondSeat = map.getByRole('button', { name: SECOND_SEAT_NAME });
+		await expect(secondSeat).toBeFocused();
+		await expect(secondSeat.getByTestId('seat-focus-ring')).toBeVisible();
+
+		await page.keyboard.press('?');
+		await expect(dialog).toBeVisible();
+
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await expect(secondSeat).toBeFocused();
+		await expect(secondSeat.getByTestId('seat-focus-ring')).toBeVisible();
+
+		await page.keyboard.press('ArrowRight');
+		await expect(
+			map.getByRole('button', {
+				name: /Lower Bowl 104 \(West\), Row 1, Seat 4/i,
+			})
+		).toBeFocused();
+
+		// 3. Pressing ? inside a form control does not open the modal
+		await page.getByLabel('Section').focus();
+		await page.keyboard.press('?');
+		await expect(dialog).toBeHidden();
+	});
 });
