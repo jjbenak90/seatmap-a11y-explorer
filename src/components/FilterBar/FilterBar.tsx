@@ -1,3 +1,4 @@
+import { AccessibleSlider } from '@jjbenak/accessible-ui-primitives';
 import { useId } from 'react';
 import { hasActiveFilters } from '../../lib/filters';
 import {
@@ -47,7 +48,6 @@ export function FilterBar({
 	priceStep = DEFAULT_PRICE_STEP,
 }: FilterBarProps) {
 	const baseId = useId();
-	const maxPriceId = `${baseId}-max-price`;
 	const minDealId = `${baseId}-min-deal`;
 	const sectionSelectId = `${baseId}-section`;
 	const accessibleId = `${baseId}-accessible`;
@@ -56,8 +56,7 @@ export function FilterBar({
 	const isFiltered = hasActiveFilters(filters);
 	const effectiveMaxPrice = filters.maxAllInDollars ?? priceCeilingMax;
 
-	const handleMaxPriceChange = (rawValue: string) => {
-		const parsed = Number(rawValue);
+	const handleMaxPriceChange = (parsed: number) => {
 		if (!Number.isFinite(parsed) || parsed >= priceCeilingMax) {
 			onFiltersChange({
 				...filters,
@@ -132,42 +131,27 @@ export function FilterBar({
 
 			<div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] items-end gap-3.5">
 				{/* Max All-In Price Control */}
-				<div className="flex flex-col gap-1">
-					<label
-						htmlFor={maxPriceId}
-						className="text-sm font-semibold text-slate-900"
-					>
-						Max all-in price:{' '}
-						<span data-testid="filter-max-price-value">
-							{filters.maxAllInDollars === null
-								? 'No cap'
-								: `$${filters.maxAllInDollars}`}
-						</span>
-					</label>
-					<input
-						id={maxPriceId}
-						data-testid="filter-max-price-input"
-						type="range"
-						min={MIN_PRICE_SLIDER_DOLLARS}
-						max={priceCeilingMax}
-						step={priceStep}
-						value={effectiveMaxPrice}
-						aria-label="Max all-in price — Includes base ticket price, service fee, and facility charge."
-						aria-valuetext={
-							filters.maxAllInDollars === null
-								? 'No maximum price cap'
-								: `Up to $${filters.maxAllInDollars} all-in`
-						}
-						onChange={(event) =>
-							handleMaxPriceChange(event.target.value)
-						}
-						className="w-full cursor-pointer accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-					/>
-					<span aria-hidden="true" className="text-xs text-slate-600">
-						Includes base ticket price, service fee, and facility
-						charge.
-					</span>
-				</div>
+				<AccessibleSlider
+					label="Max all-in price"
+					min={MIN_PRICE_SLIDER_DOLLARS}
+					max={priceCeilingMax}
+					step={priceStep}
+					value={effectiveMaxPrice}
+					displayValue={
+						filters.maxAllInDollars === null
+							? 'No cap'
+							: `$${filters.maxAllInDollars}`
+					}
+					valueText={
+						filters.maxAllInDollars === null
+							? 'No maximum price cap'
+							: `Up to $${filters.maxAllInDollars} all-in`
+					}
+					hint="Includes base ticket price, service fee, and facility charge."
+					inputTestId="filter-max-price-input"
+					valueTestId="filter-max-price-value"
+					onChange={handleMaxPriceChange}
+				/>
 
 				{/* Minimum Deal Score */}
 				<div className="flex flex-col gap-1">
